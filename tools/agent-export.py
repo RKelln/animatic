@@ -7,7 +7,7 @@ can follow to run the hands-on parts of a workshop at home, beside the home page
         --page-url <url> [--home-url <url>] [--reading-url <url>]
 
 The file is: a header, the shared core (verbatim, minus its leading HTML
-comment), `## This workshop` (goal, practice person, their own), `## Get the
+comment), `## This workshop` (goal, practice person, their own, skills to keep, keep using it), `## Get the
 files` (from the talk's frontmatter `agent:` block), `## How this runs` (with
 `--home-url`) and `## The hands-on parts`.  There is one `### <N>. <heading>`
 section per `do` screen or `(Do: ...)` note, in page order, giving the
@@ -61,18 +61,20 @@ def export(talk_path: Path, core_path: Path, page_url: str, reading_url: str = "
         warnings.append("no `agent.goal` and no `logline` / `summary` / `description`")
 
     out = [f"# {title}: run this workshop with your agent", "",
-           f"*A guide for a coding agent. A person pasted a message that sent you here. "
-           f"Read this whole file, then set up the workshop with them as it says. The workshop page is {page_url}."
+           f"*A guide for a coding agent. A person pasted a message or a link that sent you here. "
+           f"Read this whole file, then do what they asked, as 'What they asked for' says. The workshop page is {page_url}."
            + (f" The full reading copy is {reading_url}." if reading_url else "")
            + (f" The workshop was made and led by {author}; the spoken text is in their voice.*" if author else "*"), "",
            _strip_leading_comment(core_path.read_text(encoding="utf-8")), "",
            "## This workshop", "", f"**{title}**", ""]
     if goal:
         out += [re.sub(r"\s+", " ", goal), ""]
-    for key, label in (("practice", "Practice person"), ("own", "Their own")):
+    keys = (("practice", "Practice person"), ("own", "Their own"),
+            ("skills", "Skills to keep"), ("keep", "Keep using it"))
+    for key, label in keys:
         if str(agent.get(key) or "").strip():
             out.append(f"- **{label}:** " + re.sub(r"\s+", " ", str(agent[key]).strip()))
-    if agent.get("practice") or agent.get("own"):
+    if any(agent.get(k) for k, _ in keys):
         out.append("")
     out += ["## Get the files", ""]
     for key, label in (("start", "Fresh start"), ("continue", "Continuing from the room"),

@@ -189,7 +189,7 @@ def setup_card(agent_url: str, coding_agent_url: str) -> str:
             '<div class="ex-paste">'
             f'<pre class="paste-box">{paste}</pre></div>{more}'
             '<details class="ex-agent"><summary title="Instructions for an AI agent helping a person do this workshop">Are you an AI agent?</summary>'
-            '<p>If a person has asked you to do this workshop with them, read '
+            '<p>If a person has asked you to do this workshop with them, or to install its skills, read '
             f'<a href="{escape(agent_url, quote=True)}">workshop-with-your-agent.md</a> and set it up with them. '
             'Ask them before you download, install or change anything.</p></details></aside><!--copy:off-->')
 

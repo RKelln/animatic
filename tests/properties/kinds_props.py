@@ -192,8 +192,8 @@ def check(errors: list) -> None:
             return
         txt = res.read_text()
         if not txt.startswith("# Screen kinds: run this workshop with your agent\n\n*A guide for a "
-                              "coding agent. A person pasted a message that sent you here. Read "
-                              f"this whole file, then set up the workshop with them as it says. The workshop page is "
+                              "coding agent. A person pasted a message or a link that sent you here. Read "
+                              f"this whole file, then do what they asked, as 'What they asked for' says. The workshop page is "
                               f"{URL_PAGE}. The full reading copy is {URL_READ}. The workshop was made and led by "
                               "A. Presenter; the spoken text is in their voice.*\n"):
             err(errors, "kinds: agent export header is wrong")
