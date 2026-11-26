@@ -410,9 +410,6 @@
      its command) as long as the block can stay at its normal size or bigger;
      fitHeroCode() drops the class when it cannot, and the span wraps again */
   .animatic-slide.text-fit.hero-nowrap :is(li, blockquote) code { white-space: nowrap; }
-  /* duo and split zero the text column's top and bottom padding; under hero the
-     text grows to the padding edge, so it needs some to stop at */
-  .animatic-slide.text-fit:is(.duo, .split) .screen-body { padding-top: 6vh; padding-bottom: 6vh; }
 
   /* stat cards — the number is the whole slide */
   .animatic-slide .stat {
@@ -737,11 +734,14 @@
 
   /* duo slides (flag `duo` / `duo=left`): a framed object — book cover,
      portrait, thing worth showing — shares the slide with a text column
-     (usually a quote). Object right by default, left with duo=left. */
+     (usually a quote). Object right by default, left with duo=left.
+     These columns (split and the live duo too) set only their side padding and
+     keep the body's top and bottom: the fit keeps text off the frame by that
+     padding, so with none a tall column ran to the slide's top and bottom edges. */
   .animatic-slide.duo .screen-body {
     align-items: flex-start; text-align: left;
     width: 58%;
-    padding: 0 0 0 7vw;
+    padding-inline: 7vw 0;
   }
   .animatic-slide.duo .quote-source { text-align: right; }
   /* a quote never runs under the framed object: the short/long tiers' wide columns stop at the text column */
@@ -767,7 +767,7 @@
   .animatic-slide.split .screen-body {
     align-items: flex-start; text-align: left;
     width: 50%;
-    padding: 0 3vw 0 6vw;
+    padding-inline: 6vw 3vw;
   }
   .media-zone.split {
     inset: 0 0 0 auto;
@@ -916,7 +916,7 @@
      is tuned again. */
   .animatic-slide.duo-live { --duo-text-w: 45vw; --duo-pane-w: 55vw; }
   .animatic-slide.duo-live .screen-body {
-    width: var(--duo-text-w); padding: 0 3vw 0 6vw;
+    width: var(--duo-text-w); padding-inline: 6vw 3vw;
   }
   .animatic-slide.duo-live .media-zone.piece.duo {
     inset: 0 0 0 auto; top: 0; right: 0;

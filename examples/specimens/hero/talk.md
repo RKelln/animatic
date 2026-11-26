@@ -332,6 +332,12 @@ The question is who gets to change the rules.
 - Text on the left
 - Media on the right
 
+<!-- shot: ink-vortices fit=hero layout=duo -->
+### A duo with a long title and a tall list
+
+1. **The first item** runs long enough to wrap onto three lines of the narrow column.
+2. **The second item** runs longer still, so the column fills from top to bottom and the fit has to keep it off the frame.
+
 <!-- shot: ink-vortices fit=hero layout=titled -->
 ### Titled
 
