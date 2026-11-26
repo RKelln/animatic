@@ -1116,11 +1116,13 @@ PAGER_JS = """
   // size class is only an estimate from its length). Hidden slides are still
   // laid out, so every slide is measured up front, and again on resize and
   // once web fonts have loaded. The size is set in em, so it scales with the
-  // stage.
+  // stage. A short quote (a one-line prompt, a type-in) is never the thing
+  // that overflows: shrinking it alone would leave it small beside text that
+  // did not shrink, so such a slide is left to fitBodies, which scales evenly.
   function fitQuotes() {
     for (var i = 0; i < slides.length; i++) {
       var body = slides[i].querySelector(".screen-body");
-      var q = body && body.querySelector(".quote-block blockquote");
+      var q = body && body.querySelector(".quote-block:not(.quote-short) blockquote");
       if (!q) continue;
       q.style.fontSize = "";
       var base = parseFloat(getComputedStyle(q).fontSize);
