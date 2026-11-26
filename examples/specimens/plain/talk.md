@@ -332,6 +332,12 @@ The question is who gets to change the rules.
 - Text on the left
 - Media on the right
 
+<!-- shot: ink-vortices layout=split bullets=check -->
+### Split with checks
+
+- Markers line up with the title
+- The text hangs beside them
+
 <!-- shot: ink-vortices layout=duo -->
 ### A duo with a long title and a tall list
 

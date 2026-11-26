@@ -533,6 +533,15 @@
   /* a bare list under layout=cols needs no marker gutter */
   .animatic-slide.cols .screen-body > ul.bullets-none[data-cols] { padding-left: 0; }
   .animatic-slide.cols .screen-body > ul.bullets-none[data-cols] > li { margin: 0 0 0.6em; }
+  /* a left-aligned column (duo, live duo, split) lines its list markers up with
+     the title's left edge: the list's indent is exactly its marker's width, so
+     the marker hangs from the edge and the text still lines up beside it. The
+     widths are the markers' measured advance in the serif (`1. ` 1.0em, `• `
+     0.6em); a two-digit number pokes about 0.5em out into the column's padding. */
+  .animatic-slide:is(.duo, .split) .screen-body > ol:not([data-cols]) { padding-left: 1em; }
+  .animatic-slide:is(.duo, .split) .screen-body > ul.bullets-dot:not([data-cols]) { padding-left: 0.6em; }
+  .animatic-slide:is(.duo, .split) .screen-body > ul.bullets-check:not([data-cols]) { padding-left: 1.4em; }
+  .animatic-slide:is(.duo, .split) .screen-body > ul.bullets-dash:not([data-cols]) { padding-left: 1em; }
   /* a list is a flex item (its own formatting context), so its end items'
      margins do not collapse into the margins around it. Under a title that
      stacked the first item's margin on the title's and the list's own, a gap
