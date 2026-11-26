@@ -496,6 +496,8 @@
     width: 100%;
   }
   .animatic-slide.cols .screen-body > [data-cols] > li { margin: 0 0 0.6em; }
+  /* its items carry their space below, so a grid after a quote or other block needs its own above */
+  .animatic-slide.cols .screen-body > :not(.slide-title) + [data-cols] { margin-top: 0.45em; }
   /* reveal=timer: the countdown keeps its space but is hidden and stopped until its press */
   .animatic-slide .timer-plate.pending { visibility: hidden; }
   .animatic-slide ol { padding-left: 1.4em; }

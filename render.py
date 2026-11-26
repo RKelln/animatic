@@ -1275,6 +1275,47 @@ PAGER_JS = """
     }
     return false;
   }
+  // Lists written one after another on a centred slide share a left edge.
+  // Each list is centred on its own width, so a short list under a long one
+  // would sit indented. A run of lists all take the widest one's width; a
+  // list after a layout=cols grid starts its text where the grid's left column
+  // does. Widths change with the text size, so every fit step calls this.
+  function alignLists(body) {
+    var kids = body.children, runs = [], run = [];
+    for (var k = 0; k <= kids.length; k++) {
+      var el = kids[k];
+      if (el && /^(UL|OL)$/.test(el.tagName)) {
+        el.style.minWidth = el.style.alignSelf = el.style.paddingLeft = "";
+        run.push(el);
+        continue;
+      }
+      if (run.length > 1) runs.push(run);
+      run = [];
+    }
+    if (!runs.length || getComputedStyle(body).alignItems !== "center") return;
+    runs.forEach(function (lists) {
+      var grid = lists.filter(function (l) { return l.hasAttribute("data-cols"); })[0];
+      if (grid) {
+        var cell = grid.querySelector(":scope > li");
+        if (!cell) return;
+        var left = cell.getBoundingClientRect().left;
+        lists.forEach(function (l) {
+          var item = l !== grid && l.querySelector(":scope > li");
+          if (!item) return;
+          var fs = parseFloat(getComputedStyle(l).fontSize) || 16;
+          l.style.alignSelf = "stretch";
+          var pad = parseFloat(getComputedStyle(l).paddingLeft) + left - item.getBoundingClientRect().left;
+          if (pad > 0) l.style.paddingLeft = (pad / fs).toFixed(3) + "em";
+        });
+        return;
+      }
+      var w = Math.max.apply(null, lists.map(function (l) { return l.getBoundingClientRect().width; }));
+      lists.forEach(function (l) {
+        var fs = parseFloat(getComputedStyle(l).fontSize) || 16;
+        l.style.minWidth = (w / fs).toFixed(3) + "em";
+      });
+    });
+  }
   function fitBodies() {
     for (var i = 0; i < slides.length; i++) {
       var sl = slides[i];
@@ -1287,6 +1328,7 @@ PAGER_JS = """
       // must not outlive it)
       var setScale = function (sc) {
         body.style.fontSize = sc === 1 ? "" : sc.toFixed(2) + "em";
+        alignLists(body);
         unwrapForTimer(body);
         wrapAroundTimer(sl, body);
       };
@@ -1372,6 +1414,7 @@ PAGER_JS = """
       blocks.forEach(function (pre, k) {
         pre.style.fontSize = (bases[k] * sc / parents[k]).toFixed(3) + "em";
       });
+      alignLists(body);
     };
     // with unbreakable spans a line can run wider than its block: that is
     // an overflow too (a wrapping block never does)

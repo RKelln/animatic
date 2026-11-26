@@ -338,6 +338,31 @@ The question is who gets to change the rules.
 - Markers line up with the title
 - The text hangs beside them
 
+<!-- shot: fit=hero -->
+### Two lists in a row
+
+- A long first item sets the width
+- Short
+
+- A second list
+- Starts on the same edge
+
+<!-- shot: fit=hero layout=cols -->
+### Prompts, columns and a list
+
+> `test`
+
+> `fix`
+
+- An empty shelf
+- One book
+- No ratings
+- Too few results
+
+- What did you expect?
+- Then `fix` and try again
+[timer:1m corner]
+
 <!-- shot: ink-vortices fit=hero layout=duo -->
 ### A duo with a long title and a tall list
 
