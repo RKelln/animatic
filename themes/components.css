@@ -536,6 +536,15 @@
   /* a bare list under layout=cols needs no marker gutter */
   .animatic-slide.cols .screen-body > ul.bullets-none[data-cols] { padding-left: 0; }
   .animatic-slide.cols .screen-body > ul.bullets-none[data-cols] > li { margin: 0 0 0.6em; }
+  /* a list is a flex item (its own formatting context), so its end items'
+     margins do not collapse into the margins around it. Under a title that
+     stacked the first item's margin on the title's and the list's own, a gap
+     wider than the one under a quote or table, so it goes there, and at the
+     body's top and bottom edges (where it only pushes the centred column off
+     centre). Between a list and any other block (a quote, another list, a
+     timer) the end items' margins ARE the gap, so they stay. */
+  .animatic-slide .screen-body > :is(.slide-title + *, :first-child):is(ul, ol):not([data-cols]) > li:first-child { margin-top: 0; }
+  .animatic-slide .screen-body > :is(ul, ol):not([data-cols]):last-child > li:last-child { margin-bottom: 0; }
   .animatic-slide .md-table { border-collapse: collapse; font-size: 1em; }
   .animatic-slide .md-table :is(th, td) {
     padding: 0.3em 0.9em; text-align: left;
