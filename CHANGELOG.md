@@ -19,6 +19,12 @@
   notes/image swap moved to the "On screen now" row, the list button to "Next
   up"; the deck title and the waypoint status moved to a footer, and the
   quick-select "Back to deck" line is a banner under the header.
+- From about 1220px wide the presenter header is one line tall (each big value
+  with its label and small lines beside it), so the notes start higher. `h` (or
+  the footer button) moves the header to the bottom of the window, for a laptop
+  low on a podium; remembered per browser.
+- The presenter's countdown and elapsed time change on the same frame (one
+  clock, snapped to the elapsed second), not half a second apart.
 - `layout=cols` spaces its two columns by their text: each column is as wide as
   its longest item, and the room left over goes evenly before, between and after
   them, so short items sit together in the middle instead of at the left of two

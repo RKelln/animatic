@@ -1270,6 +1270,29 @@
   }
   .presenter-restart:hover { color: var(--stage-accent); border-color: currentColor; }
 
+  /* wide windows: the same four cells, each one line tall. The big value sits
+     at the left of its cell and the three small lines stack beside it, so the
+     header is the height of one big number and the notes start higher up. */
+  @media (min-width: 76rem) {
+    .presenter-head { padding-bottom: 0.45rem; }
+    .ph-cell {
+      display: grid; grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: repeat(3, auto); column-gap: 0.75rem; align-items: center;
+    }
+    .ph-cell > .ph-big { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; }
+    .ph-cell > .ph-label { grid-column: 2; grid-row: 1; font-size: 0.66rem; line-height: 1.35; }
+    .ph-cell > .ph-sub { grid-column: 2; line-height: 1.3; font-size: 0.78rem; }
+    .ph-cell > .ph-sub.ph-quiet { font-size: 0.72rem; }
+    .presenter-restart { line-height: 1.1; }
+    .presenter-slot input { line-height: 1.1; }
+  }
+  /* key h: the header (and the quick-select banner) go to the bottom of the
+     window, so the notes start at the very top: a laptop low on a podium */
+  body.head-bottom .presenter-head {
+    order: 3; padding: 0.45rem 0 0; border-bottom: 0; border-top: 1px solid var(--ph-line);
+  }
+  body.head-bottom .presenter-quick { order: 2; }
+  body.head-bottom .presenter-foot { order: 4; }
   /* narrow windows: the same four cells as two rows of two, never a reflow
      that depends on what each cell happens to say */
   @media (max-width: 52rem) {
@@ -1310,6 +1333,14 @@
   .wp-status { flex: 0 0 auto; margin-left: auto; }
   .wp-status[hidden] { display: none; }
   .wp-status.is-fail { color: var(--stage-alert); font-weight: 600; }
+  .presenter-headpos {
+    flex: 0 0 auto; font: inherit; cursor: pointer; color: var(--stage-muted);
+    background: none; padding: 0.1em 0.55em; border-radius: 0.35em;
+    border: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
+  }
+  .presenter-headpos:hover { color: var(--stage-accent); border-color: currentColor; }
+  /* the footer's own order is fixed: the button is always last, at the right */
+  .presenter-foot .presenter-status + .presenter-headpos { margin-left: auto; }
   /* still to come (key l): one line per screen, in place of next up */
   .presenter-upcoming {
     list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto;

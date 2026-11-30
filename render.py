@@ -3019,16 +3019,29 @@ PRESENTER_UI_JS = r"""
 
   function two(n) { return (n < 10 ? "0" : "") + n; }
 
+  // One clock for every readout in the header. "Now" is snapped to the
+  // elapsed clock's own second grid, so the countdown and elapsed time change
+  // on the same frame instead of each ticking at its own moment in the second
+  // (two digits flipping half a second apart read as constant movement).
+  function clockNow() {
+    var n = Date.now();
+    if (state && state.startedAt) {
+      n = state.startedAt + Math.floor((n - state.startedAt) / 1000) * 1000;
+    }
+    return n;
+  }
+
   function tick() {
     var now = new Date();
     if (el.wall) {
       el.wall.textContent = two(now.getHours()) + ":" + two(now.getMinutes());
     }
     if (el.elapsed && state && state.startedAt) {
-      var s = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+      var s = Math.max(0, Math.round((clockNow() - state.startedAt) / 1000));
       var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
       el.elapsed.textContent = (h ? h + ":" + two(m) : String(m)) + ":" + two(s % 60);
     }
+    paintTimer();
     paintPlan();
   }
 
@@ -3074,7 +3087,12 @@ PRESENTER_UI_JS = r"""
     // the cell keeps its place when there is nothing to say (the header never
     // reflows from one screen to the next); only its contents go quiet
     box.classList.toggle("is-none", at < 0 || !cues[at]);
-    if (at < 0 || !cues[at]) { slack.textContent = "—"; needEl.textContent = ""; return; }
+    if (at < 0 || !cues[at]) {
+      slack.textContent = "—"; needEl.textContent = "";
+      document.getElementById("presenter-onclock").textContent = "";
+      document.getElementById("presenter-pace").textContent = "";
+      return;
+    }
     var own = cues[at].secs || 0;
     var spent = at === arrived.index ? Math.min(own, (Date.now() - arrived.at) / 1000) : 0;
     var need = own - spent + planned(at + 1, cues.length);
@@ -3087,10 +3105,13 @@ PRESENTER_UI_JS = r"""
     slack.textContent = !slot ? "no length set"
       : Math.abs(gap) < 60 ? "on time"
       : mins(Math.abs(gap)) + (gap < 0 ? " over" : " spare");
-    needEl.textContent = "\u2248 " + mins(need) + " of talk left"
-      + (!slot ? ""
-         : elapsed > slot ? " \u00b7 time was up " + mins(elapsed - slot) + " ago"
-         : " \u00b7 " + mins(slot - elapsed) + " on the clock");
+    // line 1 is the talk (what is left, and at your pace); line 2 the clock
+    // (what is left of the length, and the length itself), so each line is
+    // short enough to stay whole in a compact one-line header
+    needEl.textContent = "\u2248 " + mins(need) + " of talk left";
+    document.getElementById("presenter-onclock").textContent = !slot ? ""
+      : elapsed > slot ? "time was up " + mins(elapsed - slot) + " ago \u00b7 "
+      : mins(slot - elapsed) + " on the clock \u00b7 ";
     box.classList.toggle("is-over", !!slot && gap <= -60);
     box.classList.toggle("is-spare", !!slot && gap >= 60);
     // the plan is a word count; once enough of it is behind, say how long the
@@ -3223,7 +3244,10 @@ PRESENTER_UI_JS = r"""
       }
       return;
     }
-    var rem = t.mode === "running" ? t.endAt - Date.now() : t.left;
+    // on the shared grid (see clockNow); whole seconds, so a countdown that
+    // starts mid-second still reads its full length first
+    var rem = t.mode === "running"
+      ? Math.floor((t.endAt - clockNow()) / 1000) * 1000 : t.left;
     if (digits) digits.textContent = timerText(rem);
     if (lab) lab.textContent = t.mode === "paused" ? " · paused" : rem <= 0 ? " · over time" : "";
     if (note) note.textContent = t.mode === "paused" ? "p resumes"
@@ -3514,6 +3538,21 @@ PRESENTER_UI_JS = r"""
     fitNotes();
   }
   function flipNotes() { setNotesTop(!document.body.classList.contains("notes-top"), true); }
+  // The whole header at the bottom of the window (key h): on a laptop low on a
+  // podium the line being read should be the top line of the screen.
+  var headBtn = document.getElementById("presenter-headpos");
+  function setHeadBottom(on, save) {
+    document.body.classList.toggle("head-bottom", on);
+    if (headBtn) {
+      headBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      headBtn.textContent = on ? "⇵ header to top" : "⇵ header to bottom";
+    }
+    if (save) { try { localStorage.setItem("animatic-head-bottom", on ? "1" : "0"); } catch (err) {} }
+    fitNotes();
+  }
+  function flipHead() { setHeadBottom(!document.body.classList.contains("head-bottom"), true); }
+  try { if (localStorage.getItem("animatic-head-bottom") === "1") setHeadBottom(true, false); } catch (err) {}
+  if (headBtn) headBtn.addEventListener("click", flipHead);
   try { if (localStorage.getItem("animatic-notes-top") === "1") setNotesTop(true, false); } catch (err) {}
   if (flipBtn) flipBtn.addEventListener("click", flipNotes);
   // Text size of the current screen's notes only (next-up stays small).
@@ -3562,6 +3601,7 @@ PRESENTER_UI_JS = r"""
         if (state && state.waypoint && !e.repeat) post({ type: "animatic-waypoint-resend" });
         break;
       case "f": case "F": flipNotes(); break;
+      case "h": case "H": flipHead(); break;
       case "l": case "L": setList(!listOn(), true); break;
       case "[": setNotesScale(notesScale - 0.1, true); break;
       case "]": setNotesScale(notesScale + 0.1, true); break;
@@ -3573,8 +3613,9 @@ PRESENTER_UI_JS = r"""
     }
   });
 
-  window.setInterval(tick, 1000);
-  window.setInterval(paintTimer, 250);
+  // one loop paints every clock; polled often so a grid step shows promptly,
+  // but the values only change when clockNow() steps
+  window.setInterval(tick, 200);
   hello();
   tick();
   if (window.opener && !state) say("Waiting for the deck to send its state.");
@@ -4573,8 +4614,8 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <section class="ph-cell ph-plan presenter-plan is-none" id="presenter-plan">
 <p class="ph-label">Schedule</p>
 <p class="ph-big presenter-slack" id="presenter-slack">&mdash;</p>
-<p class="ph-sub"><span id="presenter-need"></span></p>
-<p class="ph-sub ph-quiet"><label class="presenter-slot">talk length <input type="text" inputmode="numeric" id="presenter-slot" size="3" maxlength="4" placeholder="none" autocomplete="off" title="Minutes you have, counted from the start of elapsed time"> min</label><span class="presenter-pace" id="presenter-pace"></span></p>
+<p class="ph-sub"><span id="presenter-need"></span><span class="presenter-pace" id="presenter-pace"></span></p>
+<p class="ph-sub ph-quiet"><span id="presenter-onclock"></span><label class="presenter-slot">length <input type="text" inputmode="numeric" id="presenter-slot" size="3" maxlength="4" placeholder="none" autocomplete="off" title="Talk length: minutes you have, counted from the start of elapsed time"> min</label></p>
 </section>
 </header>
 <p class="presenter-quick" id="presenter-quick" hidden><span id="presenter-quick-text"></span> <button type="button" id="presenter-quick-back" class="presenter-quick-back">Back to deck</button></p>
@@ -4609,7 +4650,8 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <footer class="presenter-foot">
 <span class="presenter-deck">{title}</span>
 <span class="presenter-status" id="presenter-status" role="status"></span>
-{waypoint_line}</footer>
+{waypoint_line}<button type="button" id="presenter-headpos" class="presenter-headpos" aria-pressed="false" title="Move the clock and position header to the bottom of the window, so the notes start at the top (h)">&#8693; header to bottom</button>
+</footer>
 {QUICK_HTML}<script type="application/json" id="cue-index">{cue_index}</script>
 <script>
 {PRESENTER_UI_JS}

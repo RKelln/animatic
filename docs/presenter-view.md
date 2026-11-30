@@ -15,7 +15,7 @@ second.
 | Surface | Keys |
 | --- | --- |
 | deck | arrows / space / PageUp / PageDown / Home / End to move, `w` re-sends the latest waypoint (a publishing build only), `s` presenter window, `n` in-page notes, `d` demo hookup panel, `Escape` closes a panel (then, after a quick-select jump, returns) |
-| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `l` (or the ☰ button) lists the screens still to come (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
+| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `h` (or the footer button) moves the header to the bottom, also remembered, `l` (or the ☰ button) lists the screens still to come (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
 | timer screens (either window) | `p` pause / resume, `0` reset and run, `+` / `=` add a minute, `-` take a minute off, `j` back to the screen that started a continued countdown (spec: Timer screens, Continued timers) |
 
 ## Timer reminder
@@ -35,15 +35,24 @@ says so with `timerPending` (`{duration, presses}` or `null`) in `animatic-state
 Four cells, always the same four in the same places, each read the same way: a small
 label, one big value, and two small lines under it. A cell with nothing to say keeps its
 place and goes quiet, and every line is one line (ellipsis, never a wrap), so the header
-is the same height on every screen and nothing moves as you page. Below about 830px wide
-the cells sit as two rows of two.
+is the same height on every screen and nothing moves as you page. From about 1220px wide
+each cell is one line tall (the big value at its left, the label and small lines stacked
+beside it), so the notes start higher; below about 830px the cells sit as two rows of two.
+
+`h` (or the footer's **header to bottom** button) moves the header to the bottom of the
+window, above the footer, so the line you are reading is the top of the screen: for a
+laptop low on a podium. Remembered per browser, like `f`.
+
+Every time readout in the header (elapsed, the countdown, the schedule) is painted from
+one clock, snapped to the elapsed clock's second, so the countdown and elapsed change on
+the same frame rather than half a second apart.
 
 | Cell | Big value | Small lines |
 | --- | --- | --- |
 | Screen (`· 25%` reached) | `‹ 12 / 48 ›`, the paging buttons either side; on a shelf screen, the section title | section, and `item 2 / 4` or `step 2 of 4` on a stepping screen; the cue id |
 | Timer | the countdown (dim while paused); a waiting `reveal=timer` shows its length dimmed; `—` on a screen without one | `of 5:00`, `p resumes`, `time is up` or `starts on the next press`; the keys |
 | Elapsed | the talk clock | the wall clock; `t restart` |
-| Schedule | `4 min spare`, `on time` or `4 min over` (red when a minute or more over) | `≈ 18 min of talk left · 14 min on the clock`; the talk length box and your pace |
+| Schedule | `4 min spare`, `on time` or `4 min over` (red when a minute or more over) | `≈ 18 min of talk left` and your pace; `14 min on the clock · length [45] min` |
 
 Tools sit with the pane they act on: `A−` `A+` and `⇅` on the "On screen now" row, `☰` on
 "Next up". The footer holds what is true for the whole session: the deck title, status
