@@ -2123,6 +2123,38 @@ def build_talk(path, source: Optional[str] = None,
     return talk
 
 
+def _stage_only(rb: dict) -> bool:
+    """True for a paragraph that is only stage notes: not spoken words, not a
+    `(Beat.)` (a deliberate pause) and not a presenter-only timer."""
+    if rb["kind"] != "para" or rb.get("print"):
+        return False
+    text = FOOTNOTE_REF_RE.sub("", rb["text"]).strip()
+    if QUIET_TIMER_RE.fullmatch(text):
+        return False
+    spoken, stage = split_parens(text)
+    return bool(stage) and not spoken and not any(
+        s.strip().lower().rstrip(".") == "beat" for s in stage)
+
+
+def _notes_lead_to_shot(raw_blocks: list, i: int) -> bool:
+    """True when raw block `i` starts a run of stage-note paragraphs (rules
+    allowed between, and a handout heading) that ends at a shot."""
+    if not _stage_only(raw_blocks[i]):
+        return False
+    for k in range(i + 1, len(raw_blocks)):
+        rb = raw_blocks[k]
+        if rb["kind"] == "shot":
+            return True
+        # a heading written directly before a shot titles that shot's screen
+        handout = (rb["kind"] == "heading" and rb["level"] != 2
+                   and k + 1 < len(raw_blocks)
+                   and raw_blocks[k + 1]["kind"] == "shot"
+                   and not _heading_run_opens_at_shot(raw_blocks, k))
+        if not handout and rb["kind"] != "hr" and not _stage_only(rb):
+            return False
+    return False
+
+
 def assemble(meta: dict, raw_blocks: list, source: str,
              role_vocab=None, layout_vocab=None, role_bundles=None) -> Talk:
     talk = Talk(meta=meta, source=source)
@@ -2361,6 +2393,9 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                       line_end=rb.get("line_end", 0) or rb.get("line", 0))
             )
             continue
+
+        if cur is None and _notes_lead_to_shot(raw_blocks, i_rb):
+            continue    # a stage note that belongs to no shot is ignored
 
         if cur is None:
             new_screen(rb.get("line", 0))

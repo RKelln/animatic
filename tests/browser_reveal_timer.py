@@ -63,7 +63,8 @@ DRIVER = r"""
       visibility: p ? getComputedStyle(p).visibility : null,
       pending: p ? p.classList.contains("pending") : null,
       digits: p ? p.querySelector(".timer-digits").getAttribute("data-text") : null,
-      running: st ? st.mode : null, duration: st ? st.duration : null
+      running: st ? st.mode : null, duration: st ? st.duration : null,
+      waiting: T.pending()
     });
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -176,6 +177,13 @@ def run_timer() -> int:
          "C0-C3: the list's presses must not show or start the timer")
     need(c[4] and c[4]["visibility"] == "visible" and c[4]["running"] == "running",
          "C4: the press after the last item must reveal and start the timer")
+    # what the presenter window is told about the unstarted countdown
+    need(a0 and a0["waiting"] == {"duration": 540000, "presses": 1},
+         "A0: a hidden timer one press away must be reported pending")
+    need(a2 and a2["waiting"] is None, "A2: a started timer is not pending")
+    need(b0 and b0["waiting"] is None, "B0: a plain timer is never pending")
+    need(all(c[:4]) and [x["waiting"] and x["waiting"]["presses"] for x in c[:4]] == [4, 3, 2, 1]
+         and c[4]["waiting"] is None, "C: pending presses must count down to the timer press")
     if fails:
         print("\nFAIL")
         for f in fails:

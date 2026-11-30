@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A stage note such as `(Timing: …)` between a `##` heading and the section's
+  first shot (or at the top of the file) no longer makes a blank slide: it is
+  ignored.
+- The presenter window shows how much talk is left against the talk length
+  (the deck's `dur`, or minutes you type), how far over or under that puts you, and the share
+  of screens reached. `l` swaps next up for a compact list of everything still to
+  come, with each screen's and section's planned time.
+- In the presenter window, "Press next to start the timer" (or the coming NEXT
+  mark) flashes when the next press starts a `reveal=timer` countdown.
 - `layout=cols` spaces its two columns by their text: each column is as wide as
   its longest item, and the room left over goes evenly before, between and after
   them, so short items sit together in the middle instead of at the left of two

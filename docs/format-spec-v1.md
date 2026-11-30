@@ -515,6 +515,11 @@ The parser tolerates a fixed set of authoring shapes, each as written here:
 
 - **Prose before the first shot is the opening screen** — the title slide.
 - **`---` horizontal rules are inert** — they separate, never create or close.
+- **Stage notes that belong to no shot are ignored** — parenthetical-only
+  paragraphs written where no screen is open yet (the top of the file, or between
+  a section heading and its first shot), with nothing but other such notes and
+  rules (and the heading that titles that shot) before that shot, open no screen and appear in no view. A note meant for
+  the presenter goes after the shot. `(Beat.)` is a pause and keeps its own screen.
 - **A shot that opens a screen with no content by end of file is dropped**
   with a warning; an empty trailing screen never reaches any view.
 - **Consecutive shots with no content between them warn** — the second opens a

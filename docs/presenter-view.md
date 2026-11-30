@@ -15,7 +15,7 @@ second.
 | Surface | Keys |
 | --- | --- |
 | deck | arrows / space / PageUp / PageDown / Home / End to move, `w` re-sends the latest waypoint (a publishing build only), `s` presenter window, `n` in-page notes, `d` demo hookup panel, `Escape` closes a panel (then, after a quick-select jump, returns) |
-| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
+| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `l` (or the ☰ button) lists the screens still to come (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
 | timer screens (either window) | `p` pause / resume, `0` reset and run, `+` / `=` add a minute, `-` take a minute off, `j` back to the screen that started a continued countdown (spec: Timer screens, Continued timers) |
 
 ## Timer reminder
@@ -25,6 +25,36 @@ cue gets one generated line at the end of its notes, `Press next to start the ti
 because the countdown stays hidden until that press. It lives in the present view's notes
 only (this window and the `n` panel): not in the reading copy, the document view, or the
 cue timing. A screen with a `[next]` cue gets nothing.
+
+In the presenter window, when the next press is the one that starts the countdown, that line
+flashes (on a screen with `[next]` cues, the coming `▶ NEXT` mark flashes instead). The deck
+says so with `timerPending` (`{duration, presses}` or `null`) in `animatic-state`.
+
+## Time left
+
+The header shows how much talk is left against the time you have:
+`≈ 18 min of talk left · talk length [45] min · 14 min on the clock · 4 min over` (the last part turns
+solid when you are a minute or more over). Beside the position it also shows the share of
+screens reached, `12 / 48 · 25%`.
+
+- **Talk left** is the planned time of this screen (less the time already spent on it) and
+  every screen after it, shelf screens excluded. Each screen's time is the deck clock
+  (spec: Timing): measured or authored in `timing.yaml`, else the word-count estimate,
+  with countdowns and video lengths counted.
+- **Talk length** starts as the deck's frontmatter `dur`; type another number of minutes
+  (to leave room for questions, say). It is remembered per deck in this browser, and clearing
+  the box goes back to `dur`. With neither, the box reads `none` and the line says
+  `no duration set`. A paging key leaves the box.
+- **Time on the clock** is the talk length less the elapsed clock, so press `t` when you start.
+- Once five planned minutes are behind you, and your pace differs from the plan by 10% or
+  more, `(at your pace so far ≈ 21 min)` says what the rest takes at that pace.
+
+## Still to come
+
+`l` (or the ☰ button) replaces the next-up pane with a one-line-per-screen list of the rest
+of the talk: number, title, `exercise` / `room` / `timer` marks and planned time, grouped by
+section with each section's time left. It is remembered per browser. The list is for
+reading; clicking it does not move the deck.
 
 ## Quick select
 

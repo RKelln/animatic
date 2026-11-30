@@ -1237,6 +1237,54 @@
   .presenter-timer.is-zero .presenter-timer-state { color: var(--stage-alert); }
   .presenter-timer-state { letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; min-width: 6em; }
   .presenter-timer-keys { font-size: 0.72rem; }
+  /* the next press starts a revealed timer: its line in the notes flashes */
+  .presenter-notes .flash {
+    background: var(--stage-alert); color: var(--stage-bg); border-radius: 0.3em;
+    animation: timer-pending-flash 1s ease-in-out infinite;
+  }
+  .presenter-notes p.flash, .presenter-notes p p.flash { padding: 0.15em 0.5em; }
+  @keyframes timer-pending-flash { 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) {
+    .presenter-notes .flash { animation: none; }
+  }
+  /* time left, against the slot */
+  .presenter-plan {
+    margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem;
+    font-size: 0.95rem; font-variant-numeric: tabular-nums;
+  }
+  .presenter-plan[hidden] { display: none; }
+  .presenter-slot, .presenter-pace { color: var(--stage-muted); font-size: 0.85em; }
+  .presenter-slot input {
+    width: 5.5ch; font: inherit; color: var(--stage-ink); background: none; text-align: right;
+    border: 1px solid color-mix(in srgb, var(--stage-ink) 25%, transparent); border-radius: 0.3em;
+  }
+  .presenter-slack { font-weight: 600; }
+  .presenter-slack.is-over {
+    padding: 0.05em 0.5em; border-radius: 0.3em;
+    background: var(--stage-alert); color: var(--stage-bg);
+  }
+  .presenter-pct { white-space: pre; }
+  /* still to come (key l): one line per screen, in place of next up */
+  .presenter-upcoming {
+    list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto;
+    font-size: 0.82rem; line-height: 1.35; font-variant-numeric: tabular-nums;
+    padding-right: 0.5rem; scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--stage-ink) 25%, transparent) transparent;
+  }
+  .presenter-upcoming[hidden] { display: none; }
+  .presenter-upcoming li { display: flex; align-items: baseline; gap: 0.5em; padding: 0.1em 0; }
+  .presenter-upcoming .up-movement {
+    margin-top: 0.5em; color: var(--stage-accent); font-size: 0.9em;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    border-bottom: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
+  }
+  .presenter-upcoming .up-num { color: var(--stage-muted); min-width: 2.2em; text-align: right; }
+  .presenter-upcoming .up-title {
+    flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .presenter-upcoming .up-tag { color: var(--stage-accent); font-size: 0.85em; }
+  .presenter-upcoming .up-time { color: var(--stage-muted); }
+  body.next-list .presenter-pane-next > :is(.presenter-title, .preview, .presenter-notes) { display: none; }
   .presenter-cue { margin: 0; color: var(--stage-muted); font-size: 0.8rem; letter-spacing: 0.05em; }
 
   .presenter-panes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.2rem; min-height: 0; }
