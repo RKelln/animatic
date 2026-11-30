@@ -2917,12 +2917,18 @@ PRESENTER_UI_JS = r"""
   } catch (err) { cues = []; }
 
   var state = null;
+  // every element this script touches, by its id less the `presenter-` prefix
   var el = {};
-  ["wall", "elapsed", "ordinal", "count", "cue", "where", "title", "next-title",
-   "preview", "next-preview", "notes", "next-notes", "status", "live"]
+  ["wall", "elapsed", "restart", "ordinal", "count", "pos", "shelf", "pct",
+   "cue", "where", "prev", "next", "timer", "timer-digits", "timer-state",
+   "timer-note", "timer-home", "plan", "slack", "need", "pace", "onclock", "slot",
+   "title", "next-title", "next-label", "preview", "next-preview", "notes",
+   "next-notes", "upcoming", "live", "status", "waypoint", "quick", "quick-text",
+   "quick-back", "smaller", "bigger", "flip", "list", "headpos"]
     .forEach(function (key) {
       el[key] = document.getElementById("presenter-" + key);
     });
+  function onClick(key, fn) { if (el[key]) el[key].addEventListener("click", fn); }
 
   var KIND_LABEL = {
     black: "black beat", media: "media screen", stat: "stat screen",
@@ -2930,8 +2936,7 @@ PRESENTER_UI_JS = r"""
   };
 
   function say(msg) {
-    if (!el.status) return;
-    el.status.textContent = msg || "";
+    if (el.status) el.status.textContent = msg || "";
   }
 
   function label(text) {
@@ -3018,6 +3023,11 @@ PRESENTER_UI_JS = r"""
   }
 
   function two(n) { return (n < 10 ? "0" : "") + n; }
+  // whole seconds as m:ss, or h:mm:ss from an hour: every duration shown here
+  function hms(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s);
+  }
 
   // One clock for every readout in the header. "Now" is snapped to the
   // elapsed clock's own second grid, so the countdown and elapsed time change
@@ -3037,9 +3047,7 @@ PRESENTER_UI_JS = r"""
       el.wall.textContent = two(now.getHours()) + ":" + two(now.getMinutes());
     }
     if (el.elapsed && state && state.startedAt) {
-      var s = Math.max(0, Math.round((clockNow() - state.startedAt) / 1000));
-      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-      el.elapsed.textContent = (h ? h + ":" + two(m) : String(m)) + ":" + two(s % 60);
+      el.elapsed.textContent = hms(Math.max(0, Math.round((clockNow() - state.startedAt) / 1000)));
     }
     paintTimer();
     paintPlan();
@@ -3050,7 +3058,7 @@ PRESENTER_UI_JS = r"""
   // The slot is the deck's `dur` unless the presenter types another.
   var arrived = { index: -1, at: 0, run: 0 };   // when this screen came up
   var lastTalk = -1;            // the last screen of the talk itself, not a shelf
-  var slotIn = document.getElementById("presenter-slot");
+  var slotIn = el.slot;
   var slotKey = "animatic-slot:" + deckName;
   function noteArrival() {
     if (state.index !== arrived.index || state.startedAt !== arrived.run) {
@@ -3079,18 +3087,15 @@ PRESENTER_UI_JS = r"""
     return typed > 0 ? typed * 60 : deckSecs;
   }
   function paintPlan() {
-    var box = document.getElementById("presenter-plan");
+    var box = el.plan;
     if (!box || !state) return;
     var at = talkAt();
-    var slack = document.getElementById("presenter-slack");
-    var needEl = document.getElementById("presenter-need");
     // the cell keeps its place when there is nothing to say (the header never
     // reflows from one screen to the next); only its contents go quiet
     box.classList.toggle("is-none", at < 0 || !cues[at]);
     if (at < 0 || !cues[at]) {
-      slack.textContent = "—"; needEl.textContent = "";
-      document.getElementById("presenter-onclock").textContent = "";
-      document.getElementById("presenter-pace").textContent = "";
+      el.slack.textContent = "—";
+      el.need.textContent = el.onclock.textContent = el.pace.textContent = "";
       return;
     }
     var own = cues[at].secs || 0;
@@ -3102,22 +3107,21 @@ PRESENTER_UI_JS = r"""
     // big: the one thing to read at a glance (spare or over); small: the two
     // numbers it comes from (talk still to give, time still on the clock)
     var gap = slot - elapsed - need;
-    slack.textContent = !slot ? "no length set"
+    el.slack.textContent = !slot ? "no length set"
       : Math.abs(gap) < 60 ? "on time"
       : mins(Math.abs(gap)) + (gap < 0 ? " over" : " spare");
     // line 1 is the talk (what is left, and at your pace); line 2 the clock
     // (what is left of the length, and the length itself), so each line is
     // short enough to stay whole in a compact one-line header
-    needEl.textContent = "\u2248 " + mins(need) + " of talk left";
-    document.getElementById("presenter-onclock").textContent = !slot ? ""
+    el.need.textContent = "\u2248 " + mins(need) + " of talk left";
+    el.onclock.textContent = !slot ? ""
       : elapsed > slot ? "time was up " + mins(elapsed - slot) + " ago \u00b7 "
       : mins(slot - elapsed) + " on the clock \u00b7 ";
     box.classList.toggle("is-over", !!slot && gap <= -60);
-    box.classList.toggle("is-spare", !!slot && gap >= 60);
     // the plan is a word count; once enough of it is behind, say how long the
     // rest takes at the pace so far (not for a wildly off clock: not restarted)
     var pace = done >= 300 ? elapsed / done : 1;
-    document.getElementById("presenter-pace").textContent =
+    el.pace.textContent =
       Math.abs(pace - 1) >= 0.1 && pace > 0.5 && pace < 2
         ? " \u00b7 your pace \u2248 " + mins(need * pace) : "";
   }
@@ -3143,14 +3147,9 @@ PRESENTER_UI_JS = r"""
   }
 
   // ---- still to come (key l): a compact list in place of next up --------------
-  var upcoming = document.getElementById("presenter-upcoming");
-  var listBtn = document.getElementById("presenter-list");
+  var upcoming = el.upcoming;
   var listFrom = -1;
   function listOn() { return document.body.classList.contains("next-list"); }
-  function clock(sec) {
-    var s = Math.round(sec);
-    return Math.floor(s / 60) + ":" + two(s % 60);
-  }
   function span(cls, text) {
     var e = document.createElement("span");
     e.className = cls;
@@ -3159,9 +3158,8 @@ PRESENTER_UI_JS = r"""
   }
   function paintList() {
     if (!upcoming) return;
-    var head = document.getElementById("presenter-next-label");
     upcoming.hidden = !listOn();
-    if (head) head.textContent = listOn() ? "Still to come" : "Next up";
+    if (el["next-label"]) el["next-label"].textContent = listOn() ? "Still to come" : "Next up";
     if (!listOn() || !state) return;
     var at = talkAt();
     upcoming.textContent = "";
@@ -3178,7 +3176,7 @@ PRESENTER_UI_JS = r"""
         li = document.createElement("li");
         li.className = "up-movement";
         li.appendChild(span("up-title", c.movement_label || "Opening"));
-        li.appendChild(span("up-time", clock(total)));
+        li.appendChild(span("up-time", hms(Math.round(total))));
         upcoming.appendChild(li);
       }
       li = document.createElement("li");
@@ -3187,7 +3185,7 @@ PRESENTER_UI_JS = r"""
       li.appendChild(span("up-title", qCueTitle(c)));
       var tag = [c.use || "", c.timer ? "timer" : ""].filter(Boolean).join(" \u00b7 ");
       if (tag) li.appendChild(span("up-tag", tag));
-      li.appendChild(span("up-time", clock(c.secs || 0)));
+      li.appendChild(span("up-time", hms(Math.round(c.secs || 0))));
       upcoming.appendChild(li);
     }
     if (!upcoming.firstChild) {
@@ -3198,35 +3196,22 @@ PRESENTER_UI_JS = r"""
     }
     if (at !== listFrom) { listFrom = at; upcoming.scrollTop = 0; }
   }
-  function setList(on, save) {
-    document.body.classList.toggle("next-list", on);
-    if (listBtn) listBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (save) { try { localStorage.setItem("animatic-next-list", on ? "1" : "0"); } catch (err) {} }
-    paintList();
-    fitNotes();
-  }
 
   // The current screen's countdown (state comes from the deck: mode, end time,
   // time left, duration). The arithmetic is local, from the same wall clock,
   // so it stays live between pushes; the deck pushes again on every change.
   function timerText(rem) {
-    function fmtT(sec) {
-      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-      return h ? h + ":" + two(m) + ":" + two(s) : m + ":" + two(s);
-    }
-    if (rem > 0) return fmtT(Math.ceil(rem / 1000));
+    if (rem > 0) return hms(Math.ceil(rem / 1000));
     var over = Math.floor(-rem / 1000);
-    return over === 0 ? "0:00" : "+" + fmtT(over);
+    return over === 0 ? "0:00" : "+" + hms(over);
   }
   function paintTimer() {
-    var box = document.getElementById("presenter-timer");
+    var box = el.timer;
     if (!box) return;
     var t = state && state.timer;
     var wait = !t && state && state.timerPending;
-    var digits = document.getElementById("presenter-timer-digits");
-    var lab = document.getElementById("presenter-timer-state");
-    var note = document.getElementById("presenter-timer-note");
-    var home = document.getElementById("presenter-timer-home");
+    var digits = el["timer-digits"], lab = el["timer-state"];
+    var note = el["timer-note"], home = el["timer-home"];
     // the cell keeps its place on every screen; with no countdown it goes quiet
     box.classList.toggle("is-none", !t && !wait);
     box.classList.toggle("is-pending", !!wait);
@@ -3311,8 +3296,7 @@ PRESENTER_UI_JS = r"""
     var cur = cues[i] || null, nxt = (state.hi === undefined || i < state.hi) ? (cues[i + 1] || null) : null;
     if (el.ordinal) el.ordinal.textContent = String(i + 1);
     if (el.count) el.count.textContent = String(state.count);
-    var pct = document.getElementById("presenter-pct");
-    if (pct) pct.textContent = i < state.count
+    if (el.pct) el.pct.textContent = i < state.count
       ? " \u00b7 " + Math.round(100 * (i + 1) / state.count) + "%" : "";
     // under the big number: where in the talk (section, then the step on a
     // stepping screen), and the cue id on its own quiet line
@@ -3343,10 +3327,9 @@ PRESENTER_UI_JS = r"""
       }
     }
     noteArrival();
-    paintPlan();
+    tick();
     paintList();
     fillLive(state.liveCue);
-    paintTimer();
     paintPending();
     fitNotes();
     say("");
@@ -3370,6 +3353,7 @@ PRESENTER_UI_JS = r"""
   var cap = null;        // { key, stream, pc } while this window holds a capture
   var liveNote = "";
   var liveSig = null;
+  var LINK_FAILED = "could not link to the deck window; close this window and share from the slide";
   var canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia &&
                     typeof RTCPeerConnection === "function");
 
@@ -3419,12 +3403,12 @@ PRESENTER_UI_JS = r"""
       track.addEventListener("ended", function () { giveUp(mine, ""); });
       pc.onconnectionstatechange = function () {
         if (pc.connectionState === "failed") {
-          giveUp(mine, "could not link to the deck window; close this window and share from the slide");
+          giveUp(mine, LINK_FAILED);
         }
       };
       setTimeout(function () {
         if (cap === mine && pc.connectionState !== "connected") {
-          giveUp(mine, "could not link to the deck window; close this window and share from the slide");
+          giveUp(mine, LINK_FAILED);
         }
       }, 10000);
       return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
@@ -3506,7 +3490,7 @@ PRESENTER_UI_JS = r"""
       var mine = cap;
       if (d.error) { giveUp(mine, "the deck could not take the share: " + d.error); return; }
       mine.pc.setRemoteDescription({ type: "answer", sdp: d.sdp }).catch(function () {
-        giveUp(mine, "could not link to the deck window; close this window and share from the slide");
+        giveUp(mine, LINK_FAILED);
       });
       return;
     }
@@ -3514,7 +3498,6 @@ PRESENTER_UI_JS = r"""
     if (d.type !== "animatic-state") return;
     state = d;
     paint();
-    tick();
   });
 
   // tell the deck we are gone so its slide gets its own buttons back
@@ -3523,38 +3506,37 @@ PRESENTER_UI_JS = r"""
     post({ type: "animatic-presenter-closed" });
   });
 
-  var restartBtn = document.getElementById("presenter-restart");
-  if (restartBtn) {
-    restartBtn.addEventListener("click", function () { post({ type: "animatic-restart-clock" }); });
+  onClick("restart", function () { post({ type: "animatic-restart-clock" }); });
+  onClick("prev", function () { post({ type: "animatic-prev" }); });
+  onClick("next", function () { post({ type: "animatic-next" }); });
+
+  // A layout switch: a class on <body>, its button pressed while on, and the
+  // choice remembered per browser, never required (file:// storage can be
+  // blocked). Returns the function that flips it (the button and its key).
+  function layoutSwitch(cls, key, btn, then) {
+    function set(on, save) {
+      document.body.classList.toggle(cls, on);
+      if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (save) { try { localStorage.setItem(key, on ? "1" : "0"); } catch (err) {} }
+      if (then) then(on);
+      fitNotes();
+    }
+    function flip() { set(!document.body.classList.contains(cls), true); }
+    try { if (localStorage.getItem(key) === "1") set(true, false); } catch (err) {}
+    if (btn) btn.addEventListener("click", flip);
+    return flip;
   }
-  // Notes above or below the slide image: a laptop held at standing height
-  // wants the notes at the top of the screen. Default is the image on top.
-  // Remembered per browser, never required (file:// storage can be blocked).
-  var flipBtn = document.getElementById("presenter-flip");
-  function setNotesTop(on, save) {
-    document.body.classList.toggle("notes-top", on);
-    if (flipBtn) flipBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (save) { try { localStorage.setItem("animatic-notes-top", on ? "1" : "0"); } catch (err) {} }
-    fitNotes();
-  }
-  function flipNotes() { setNotesTop(!document.body.classList.contains("notes-top"), true); }
+  // Notes above or below the slide image (key f): a laptop held at standing
+  // height wants the notes at the top of the screen. Default is the image on top.
+  var flipNotes = layoutSwitch("notes-top", "animatic-notes-top", el.flip);
   // The whole header at the bottom of the window (key h): on a laptop low on a
   // podium the line being read should be the top line of the screen.
-  var headBtn = document.getElementById("presenter-headpos");
-  function setHeadBottom(on, save) {
-    document.body.classList.toggle("head-bottom", on);
-    if (headBtn) {
-      headBtn.setAttribute("aria-pressed", on ? "true" : "false");
-      headBtn.textContent = on ? "⇵ header to top" : "⇵ header to bottom";
-    }
-    if (save) { try { localStorage.setItem("animatic-head-bottom", on ? "1" : "0"); } catch (err) {} }
-    fitNotes();
-  }
-  function flipHead() { setHeadBottom(!document.body.classList.contains("head-bottom"), true); }
-  try { if (localStorage.getItem("animatic-head-bottom") === "1") setHeadBottom(true, false); } catch (err) {}
-  if (headBtn) headBtn.addEventListener("click", flipHead);
-  try { if (localStorage.getItem("animatic-notes-top") === "1") setNotesTop(true, false); } catch (err) {}
-  if (flipBtn) flipBtn.addEventListener("click", flipNotes);
+  var flipHead = layoutSwitch("head-bottom", "animatic-head-bottom", el.headpos, function (on) {
+    if (el.headpos) el.headpos.textContent = on ? "⇵ header to top" : "⇵ header to bottom";
+  });
+  // Still to come (key l) in place of next up.
+  var flipList = layoutSwitch("next-list", "animatic-next-list", el.list, paintList);
+
   // Text size of the current screen's notes only (next-up stays small).
   // Steps of 10%, remembered like the flip.
   var notesScale = 1;
@@ -3568,20 +3550,8 @@ PRESENTER_UI_JS = r"""
     var savedScale = parseFloat(localStorage.getItem("animatic-notes-scale"));
     if (savedScale > 0) setNotesScale(savedScale, false);
   } catch (err) {}
-  if (listBtn) listBtn.addEventListener("click", function () { setList(!listOn(), true); });
-  try { if (localStorage.getItem("animatic-next-list") === "1") setList(true, false); } catch (err) {}
-  var smallerBtn = document.getElementById("presenter-smaller");
-  var biggerBtn = document.getElementById("presenter-bigger");
-  if (smallerBtn) smallerBtn.addEventListener("click", function () { setNotesScale(notesScale - 0.1, true); });
-  if (biggerBtn) biggerBtn.addEventListener("click", function () { setNotesScale(notesScale + 0.1, true); });
-  var prevBtn = document.getElementById("presenter-prev");
-  var nextBtn = document.getElementById("presenter-next");
-  if (prevBtn) {
-    prevBtn.addEventListener("click", function () { post({ type: "animatic-prev" }); });
-  }
-  if (nextBtn) {
-    nextBtn.addEventListener("click", function () { post({ type: "animatic-next" }); });
-  }
+  onClick("smaller", function () { setNotesScale(notesScale - 0.1, true); });
+  onClick("bigger", function () { setNotesScale(notesScale + 0.1, true); });
 
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -3602,7 +3572,7 @@ PRESENTER_UI_JS = r"""
         break;
       case "f": case "F": flipNotes(); break;
       case "h": case "H": flipHead(); break;
-      case "l": case "L": setList(!listOn(), true); break;
+      case "l": case "L": flipList(); break;
       case "[": setNotesScale(notesScale - 0.1, true); break;
       case "]": setNotesScale(notesScale + 0.1, true); break;
       case "p": case "P": post({ type: "animatic-timer", cmd: "pause" }); break;
@@ -3638,10 +3608,7 @@ PRESENTER_UI_JS = r"""
   var qIn = document.getElementById("quick-input");
   var qList = document.getElementById("quick-results");
   var qPrev = document.getElementById("quick-preview");
-  var qHead = document.getElementById("presenter-quick");
-  var qHeadText = document.getElementById("presenter-quick-text");
-  var qBack = document.getElementById("presenter-quick-back");
-  if (qBack) qBack.addEventListener("click", function () { post({ type: "animatic-return" }); });
+  onClick("quick-back", function () { post({ type: "animatic-return" }); });
   var qOpen = false, qRows = [], qSel = 0, qReq = 0;
   var QUICK_MAX = 12;
 
@@ -3831,14 +3798,12 @@ PRESENTER_UI_JS = r"""
     if (!state) return;
     var c = cues[state.index] || null;
     var shelf = !!(c && c.quick);
-    var pos = document.querySelector(".presenter-pos");
-    var sh = document.getElementById("presenter-shelf");
-    if (pos) pos.hidden = shelf;
-    if (sh) { sh.hidden = !shelf; sh.textContent = shelf ? (c.sec_title || "shelf") : ""; }
-    if (qHead) {
+    if (el.pos) el.pos.hidden = shelf;
+    if (el.shelf) { el.shelf.hidden = !shelf; el.shelf.textContent = shelf ? (c.sec_title || "shelf") : ""; }
+    if (el.quick) {
       var away = state.jumped || shelf;
-      qHead.hidden = !away;
-      qHeadText.textContent = !away ? ""
+      el.quick.hidden = !away;
+      el["quick-text"].textContent = !away ? ""
         : "Quick: " + ((c && c.sec_title) || cueTitle(c)) + " · Esc returns to " +
           (state.jumped ? (state.returnTo + 1) : "the talk");
     }
@@ -3846,7 +3811,7 @@ PRESENTER_UI_JS = r"""
 
   // The waypoint line (docs/waypoints.md): shown only when the deck says it is
   // publishing (a build with the token), so a rehearsal build has no trace of it.
-  var wpLine = document.getElementById("presenter-waypoint");
+  var wpLine = el.waypoint;
   function waypointPaint() {
     if (!wpLine) return;
     var w = state && state.waypoint;
@@ -3856,7 +3821,7 @@ PRESENTER_UI_JS = r"""
     var t = "";
     if (w.at) {
       var d = new Date(w.at), h = d.getHours();
-      t = " " + (h % 12 || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + (h < 12 ? "am" : "pm");
+      t = " " + (h % 12 || 12) + ":" + two(d.getMinutes()) + (h < 12 ? "am" : "pm");
     }
     wpLine.textContent = !w.word ? "Waypoint: none yet"
       : w.status === "ok" ? "Waypoint: " + w.word + " \u2713" + t
@@ -4328,22 +4293,7 @@ MEDIA_JS = r"""
 
 
 QUICK_CSS = """<style>
-  .presenter-shelf[hidden], .presenter-quick[hidden], .quick[hidden] { display: none; }
-  /* away from the talk: a banner of its own under the header, in the accent,
-     because the next press does not continue the talk until Esc */
-  .presenter-quick {
-    flex: 0 0 auto; margin: 0; display: flex; align-items: center; gap: 0.8rem;
-    padding: 0.35rem 0.4rem 0.35rem 0.8rem; border-radius: 0.4rem;
-    font-size: 0.9rem; color: var(--stage-accent);
-    border: 1px solid color-mix(in srgb, var(--stage-accent) 45%, transparent);
-    background: color-mix(in srgb, var(--stage-accent) 9%, transparent);
-  }
-  .presenter-quick > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .presenter-quick-back {
-    margin-left: auto; flex: 0 0 auto; font: inherit; font-size: 0.85rem; cursor: pointer;
-    padding: 0.15rem 0.8rem; border-radius: 0.35em;
-    color: var(--stage-bg); background: var(--stage-accent); border: 0;
-  }
+  .quick[hidden] { display: none; }
   .quick {
     position: fixed; inset: 0; z-index: 90;
     display: flex; align-items: flex-start; justify-content: center;
@@ -4594,16 +4544,16 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <div class="presenter">
 <header class="presenter-head">
 <section class="ph-cell ph-screen">
-<p class="ph-label">Screen<span class="presenter-pct" id="presenter-pct"></span></p>
-<p class="ph-big"><button type="button" id="presenter-prev" class="ph-step" aria-label="previous screen" title="Previous (&larr;)">&#8249;</button><span class="presenter-pos"><span id="presenter-ordinal">1</span><span class="ph-of"> / <span id="presenter-count">1</span></span></span><span class="presenter-shelf" id="presenter-shelf" hidden></span><button type="button" id="presenter-next" class="ph-step" aria-label="next screen" title="Next (&rarr;)">&#8250;</button></p>
+<p class="ph-label">Screen<span class="ph-pct" id="presenter-pct"></span></p>
+<p class="ph-big"><button type="button" id="presenter-prev" class="ph-step" aria-label="previous screen" title="Previous (&larr;)">&#8249;</button><span class="presenter-pos" id="presenter-pos"><span id="presenter-ordinal">1</span><span class="ph-of"> / <span id="presenter-count">1</span></span></span><span class="presenter-shelf" id="presenter-shelf" hidden></span><button type="button" id="presenter-next" class="ph-step" aria-label="next screen" title="Next (&rarr;)">&#8250;</button></p>
 <p class="ph-sub" id="presenter-where"></p>
 <p class="ph-sub ph-quiet" id="presenter-cue"></p>
 </section>
-<section class="ph-cell ph-timer presenter-timer is-none" id="presenter-timer">
-<p class="ph-label">Timer<span class="presenter-timer-state" id="presenter-timer-state"></span></p>
-<p class="ph-big presenter-timer-digits" id="presenter-timer-digits">&mdash;</p>
+<section class="ph-cell ph-timer is-none" id="presenter-timer">
+<p class="ph-label">Timer<span class="ph-timer-state" id="presenter-timer-state"></span></p>
+<p class="ph-big" id="presenter-timer-digits">&mdash;</p>
 <p class="ph-sub" id="presenter-timer-note"></p>
-<p class="ph-sub ph-quiet presenter-timer-keys">p pause &middot; 0 reset &middot; &plusmn; a minute<span id="presenter-timer-home" hidden> &middot; j back</span></p>
+<p class="ph-sub ph-quiet">p pause &middot; 0 reset &middot; &plusmn; a minute<span id="presenter-timer-home" hidden> &middot; j back</span></p>
 </section>
 <section class="ph-cell ph-clock">
 <p class="ph-label">Elapsed</p>
@@ -4611,10 +4561,10 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <p class="ph-sub"><span id="presenter-wall">--:--</span> now</p>
 <p class="ph-sub ph-quiet"><button type="button" id="presenter-restart" class="presenter-restart" title="Restart elapsed time and all timers (t)">t restart</button></p>
 </section>
-<section class="ph-cell ph-plan presenter-plan is-none" id="presenter-plan">
+<section class="ph-cell ph-plan is-none" id="presenter-plan">
 <p class="ph-label">Schedule</p>
-<p class="ph-big presenter-slack" id="presenter-slack">&mdash;</p>
-<p class="ph-sub"><span id="presenter-need"></span><span class="presenter-pace" id="presenter-pace"></span></p>
+<p class="ph-big" id="presenter-slack">&mdash;</p>
+<p class="ph-sub"><span id="presenter-need"></span><span id="presenter-pace"></span></p>
 <p class="ph-sub ph-quiet"><span id="presenter-onclock"></span><label class="presenter-slot">length <input type="text" inputmode="numeric" id="presenter-slot" size="3" maxlength="4" placeholder="none" autocomplete="off" title="Talk length: minutes you have, counted from the start of elapsed time"> min</label></p>
 </section>
 </header>
@@ -4626,7 +4576,7 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <span class="presenter-tools">
 <button type="button" id="presenter-smaller" aria-label="smaller notes text" title="Smaller notes text ([)">A&minus;</button>
 <button type="button" id="presenter-bigger" aria-label="bigger notes text" title="Bigger notes text (])">A+</button>
-<button type="button" id="presenter-flip" class="presenter-flip" aria-label="put the notes above the slide image" title="Swap notes and slide image, top / bottom (f)">&#8645;</button>
+<button type="button" id="presenter-flip" aria-label="put the notes above the slide image" title="Swap notes and slide image, top / bottom (f)">&#8645;</button>
 </span>
 </div>
 <p class="presenter-title" id="presenter-title"></p>
