@@ -353,15 +353,19 @@ POPUP_DRIVER = r"""
       ok("a talk slide's label is its movement and number", rows().some(function (r) { return /^The last slide \| Opening . slide 8$/.test(r); }), rows().join(" ; "));
 
       // --- preview: a look, no navigation ---
+      // the slide is drawn in a frame of the deck window's size (fillPreview)
+      function prevDoc() { var f = D.querySelector("#quick-preview iframe.preview-frame"); return f && f.contentDocument; }
+      function prevSlide() { var d = prevDoc(); return d ? d.querySelector(".animatic-slide") : null; }
+      function prevHtml() { var d = prevDoc(); return d ? d.body.innerHTML.slice(0, 120) : "(no frame)"; }
       type("model");
       var sentN = types().length;
       await wait(400);
-      ok("a result shows a preview of the slide", D.querySelector("#quick-preview .animatic-slide") !== null, q("quick-preview").innerHTML.slice(0, 120));
+      ok("a result shows a preview of the slide", prevSlide() !== null, prevHtml());
       ok("previewing does not move the deck", A.current() === cur0, A.current());
       type("motion");
       await wait(400);
-      ok("a video slide previews as a still, never a <video>", D.querySelector("#quick-preview video") === null &&
-         D.querySelector("#quick-preview .animatic-slide") !== null, q("quick-preview").innerHTML.slice(0, 120));
+      ok("a video slide previews as a still, never a <video>", prevSlide() !== null &&
+         prevDoc().querySelector("video") === null, prevHtml());
       type("demo");
       await wait(300);
       ok("a live screen gets the existing no-preview label", /no preview/.test(q("quick-preview").textContent), q("quick-preview").textContent);

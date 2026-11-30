@@ -181,7 +181,18 @@ no-preview label from that flag.
 
 A preview is a **clone of the slide the deck already renders**, pushed as HTML.
 `presenter.html` sits beside `index.html`, so every relative `../_media/...`
-source resolves identically and one theme styles both. What the clone is not:
+source resolves identically and one theme styles both.
+
+The clone is drawn in a sandboxed frame **the size of the deck window** (the
+state carries `deckW`/`deckH`), then scaled down to the preview box, whose shape
+follows the deck window's. The theme sizes slides by the viewport (`vw`, `vh`,
+`vmin`, height breakpoints), and in the presenter's own document those would
+resolve against the presenter window: type, padding and pictures came out at
+other sizes than on stage. Inside the frame they mean what they mean on stage,
+and the fitters' inline sizes, cloned with the markup, fit again. The frame runs
+no script and is kept between screens; a slide change swaps its markup.
+
+What the clone is not:
 
 | Screen | Preview |
 | --- | --- |

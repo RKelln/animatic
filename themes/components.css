@@ -1449,8 +1449,8 @@
     flex: 0 1 34vh;
     min-height: 12vh;
     /* never wider than the column (measured against the pane, not itself) */
-    max-height: min(34vh, calc(100cqw * 9 / 16));
-    aspect-ratio: 16 / 9;
+    max-height: min(34vh, calc(100cqw / var(--deck-ratio, 1.7778)));
+    aspect-ratio: var(--deck-ratio, 1.7778);   /* the deck window's shape */
     align-self: center;             /* so width can follow height */
     container-type: inline-size;    /* the clone scales to THIS box */
     /* its own stacking context: the clone keeps the stage's z-index (99999 on
@@ -1460,12 +1460,13 @@
     background: var(--stage-bg);
     border: 1px solid color-mix(in srgb, var(--stage-ink) 16%, transparent);
   }
-  /* 0.9cqw, not 0.9vw: the clone has to scale to the box, or a pane that is
-     now 1/3 of the window crops rather than shrinks (the vw line stays as the
-     fallback for a browser without container queries). */
-  .preview .animatic-slide { font-size: 1.2vw; font-size: 1.2cqw; opacity: 1; visibility: visible; transition: none; }
-  .preview .animatic-slide.text-fit { font-size: 0.9vw; font-size: 0.9cqw; }
-  .preview video, .preview button { pointer-events: none; }
+  /* the slide is drawn in a frame of the deck window's size and scaled to the
+     box (fillPreview in the presenter module), so the theme's vw/vh and
+     breakpoints mean what they mean on stage */
+  .preview-frame {
+    position: absolute; top: 0; left: 0;
+    border: 0; transform-origin: 0 0; pointer-events: none;
+  }
   .preview-note {
     position: absolute; inset: 0; margin: 0; padding: 1rem;
     display: flex; align-items: center; justify-content: center;
@@ -1501,7 +1502,7 @@
      bigger than it inverts the hierarchy the whole 2fr/1fr split is for. */
   .presenter-pane-next .preview {
     flex: 0 1 22vh; min-height: 9vh;
-    max-height: min(22vh, var(--cur-preview-h, 22vh), calc(100cqw * 9 / 16));
+    max-height: min(22vh, var(--cur-preview-h, 22vh), calc(100cqw / var(--deck-ratio, 1.7778)));
   }
   /* notes above the image (key f): label and title stay first, then notes, the
      live control, and the preview last. Same order in both panes. */

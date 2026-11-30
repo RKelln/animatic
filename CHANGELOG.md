@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The presenter's slide previews match the slide on stage. A preview used to be
+  the slide restyled at a fixed text size inside the presenter window, where the
+  theme's window-relative sizes (and its height breakpoints) resolved against
+  the presenter's window, not the deck's: type, padding, fences and pictures came
+  out at other sizes, and a fitted slide lost its fit. It is now drawn in a frame
+  the size of the deck window and scaled down, in the deck window's shape.
 - `layout=link`: a screen for a web address. The screen's type-in address
   (`` > `example.org/page` ``) shows as the address without `https://` beside a
   QR code for it, with the screen's title; a media shot is the background, with

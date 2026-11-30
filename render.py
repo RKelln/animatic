@@ -2744,6 +2744,8 @@ PRESENTER_JS = r"""
       steps: window.animatic.steps(),
       stepImages: window.animatic.stepImages(),
       startedAt: startedAt,
+      // the stage's size: a preview is drawn at it, then scaled to its box
+      deckW: window.innerWidth, deckH: window.innerHeight,
       notes: notesOf(slides[i]),
       nextNotes: i + 1 < n ? notesOf(slides[i + 1]) : null,
       preview: previewOf(i),
@@ -3006,21 +3008,72 @@ PRESENTER_UI_JS = r"""
     }
   }
 
+  // A preview is the deck's slide drawn at the deck window's own size inside a
+  // frame, then scaled down to its box. The theme sizes slides by the viewport
+  // (vw/vh/vmin and height breakpoints), and in the presenter's own document
+  // those resolve against the presenter window: a clone styled there came out
+  // with other type sizes, padding and picture sizes than the stage shows. In
+  // a frame of the deck's size every unit and media query means what it means
+  // on stage, and the fitters' inline sizes (cloned with the markup) fit again.
+  // The frame is sandboxed without scripts and kept between screens, so a
+  // change of slide is a swap of markup, not a reload.
+  var deckSize = { w: 1920, h: 1080 };
+  var themeCss = (document.head.querySelector("style") || {}).textContent || "";
+  var FRAME_DOC = "<!DOCTYPE html><html><head><style>" + themeCss +
+    ".animatic-slide{opacity:1!important;visibility:visible!important;transition:none!important}" +
+    "video,button{pointer-events:none}</style></head>" +
+    '<body class="view-present"><main class="stage"></main></body></html>';
+  var frameSizer = window.ResizeObserver
+    ? new ResizeObserver(function (es) { es.forEach(function (e) { scaleFrame(e.target); }); })
+    : null;
+
+  function scaleFrame(node) {
+    var f = node.querySelector("iframe.preview-frame");
+    if (!f) return;
+    f.style.width = deckSize.w + "px";
+    f.style.height = deckSize.h + "px";
+    f.style.transform = "scale(" + (node.clientWidth / deckSize.w) + ")";
+  }
+
+  function frameStage(node, html) {
+    var f = node.querySelector("iframe.preview-frame");
+    if (!f) {
+      f = document.createElement("iframe");
+      f.className = "preview-frame";
+      f.setAttribute("sandbox", "allow-same-origin");   // readable, never runs
+      f.setAttribute("tabindex", "-1");
+      f.setAttribute("aria-hidden", "true");
+      f.addEventListener("load", function () { frameStage(node, node._previewHtml); });
+      f.srcdoc = FRAME_DOC;
+      node.appendChild(f);
+      if (frameSizer) frameSizer.observe(node);
+    }
+    node._previewHtml = html;
+    scaleFrame(node);
+    var doc = f.contentDocument;
+    var stage = doc && doc.querySelector(".stage");
+    if (!stage) return;                           // still loading: load fills it
+    releaseVideos(stage);
+    stage.innerHTML = html || "";
+    var vids = stage.querySelectorAll("video[data-preview-still]");
+    for (var i = 0; i < vids.length; i++) holdStill(vids[i]);
+  }
+
   function fillPreview(node, html, cue) {
     if (!node) return;
-    releaseVideos(node);
-    node.textContent = "";
-    if (!cue) { node.appendChild(label("end of deck")); return; }
-    if (cue.live) {
+    var notes = node.querySelectorAll(".preview-note");
+    for (var j = 0; j < notes.length; j++) node.removeChild(notes[j]);
+    if (state && state.deckW && state.deckH) {
+      deckSize = { w: state.deckW, h: state.deckH };
+      document.documentElement.style.setProperty("--deck-ratio", deckSize.w / deckSize.h);
+    }
+    var say = !cue ? "end of deck"
       // a live window has nothing to preview, and a second sink would pull
       // frames off the capture for a thumbnail
-      node.appendChild(label("live window capture, no preview"));
-      return;
-    }
-    if (!html) { node.appendChild(label("no preview")); return; }
-    node.innerHTML = html;
-    var vids = node.querySelectorAll("video[data-preview-still]");
-    for (var i = 0; i < vids.length; i++) holdStill(vids[i]);
+      : cue.live ? "live window capture, no preview"
+      : !html ? "no preview" : "";
+    frameStage(node, say ? "" : html);
+    if (say) node.appendChild(label(say));
   }
 
   function two(n) { return (n < 10 ? "0" : "") + n; }
