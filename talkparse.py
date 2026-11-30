@@ -101,7 +101,7 @@ CONTINUE_WORDS = ("continue", "cont")
 # Config-driven vocabulary loaded from roles.yaml + per-deck override.
 # Fallback when no yaml present: the built-in roles above.
 # Layout vocabulary (Tier B, config-driven via layouts.yaml).
-LAYOUTS = ("piece", "duo", "titled", "split")
+LAYOUTS = ("piece", "duo", "titled", "split", "cols", "link")
 # Known flags (spec: The shot directive Tier B table — per-shot flags; role/layout now config flags).
 KNOWN_FLAGS = ("kb", "dim", "fit", "text", "advance", "playback", "sound", "silent",
                "under", "blur", "anchor", "still", "reveal", "live", "do", "waypoint", "bg",

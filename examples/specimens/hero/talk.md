@@ -374,3 +374,23 @@ The question is who gets to change the rules.
 
 <!-- shot: pages fit=hero layout=piece -->
 ### Piece
+
+---
+
+## Links
+
+<!-- shot: fit=hero layout=link -->
+### Slides and code
+
+> `example.org/talks/specimen`
+
+<!-- shot: river fit=hero layout=link dim=0.55 text=light -->
+### A long address over a picture
+
+> `https://example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides`
+
+<!-- shot: fit=hero layout=link -->
+## Scan to follow along
+### The page has every link from today
+
+> `https://example.org/w05/`

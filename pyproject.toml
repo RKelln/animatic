@@ -25,7 +25,7 @@ animatic = "cli:main"
 [tool.setuptools]
 py-modules = [
     "cli", "build", "check", "talkparse", "render", "mediaresolve", "timing",
-    "exercises", "webvideo", "falrec", "ingest",
+    "exercises", "webvideo", "falrec", "ingest", "qr",
 ]
 
 [build-system]

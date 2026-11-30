@@ -72,7 +72,7 @@
      quotes; this covers titles, stats, lists over imagery) */
   .animatic-slide.over-media .slide-title,
   .animatic-slide.over-media blockquote,
-  .animatic-slide.over-media .stat,
+  .animatic-slide.over-media :is(.stat, .link-url),
   .animatic-slide.over-media :is(ul, ol, table) {
     text-shadow:
       0 0 9px rgba(247, 242, 232, 0.9),
@@ -161,7 +161,7 @@
      mode always beats the fit-card defaults above. */
   .animatic-slide.text-light .slide-title,
   .animatic-slide.text-light blockquote,
-  .animatic-slide.text-light .stat,
+  .animatic-slide.text-light :is(.stat, .link-url),
   .animatic-slide.text-light :is(ul, ol, table) {
     color: #f7f2e8;
     text-shadow:
@@ -186,7 +186,7 @@
   .animatic-slide.text-light .timer-block .timer-state { color: rgba(247, 242, 232, 0.85); }
   .animatic-slide.text-dark .slide-title,
   .animatic-slide.text-dark blockquote,
-  .animatic-slide.text-dark .stat,
+  .animatic-slide.text-dark :is(.stat, .link-url),
   .animatic-slide.text-dark :is(ul, ol, table) {
     color: var(--stage-ink);
     text-shadow: none;

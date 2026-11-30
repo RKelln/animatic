@@ -47,7 +47,7 @@
      work — this group makes the guarantee structural, not inherited */
   .animatic-slide.over-media .slide-title,
   .animatic-slide.over-media blockquote,
-  .animatic-slide.over-media .stat,
+  .animatic-slide.over-media :is(.stat, .link-url),
   .animatic-slide.over-media :is(ul, ol, table) {
     text-shadow: var(--stage-text-glow);
   }
@@ -57,7 +57,7 @@
      full-bleed aerial can ask for ink glyphs instead with text=dark. */
   .animatic-slide.text-dark .slide-title,
   .animatic-slide.text-dark blockquote,
-  .animatic-slide.text-dark .stat,
+  .animatic-slide.text-dark :is(.stat, .link-url),
   .animatic-slide.text-dark :is(ul, ol, table) {
     color: #241f18;
     text-shadow:
@@ -82,7 +82,7 @@
   .animatic-slide.text-dark .timer-block .timer-state { color: #5c5344; }
   .animatic-slide.text-light .slide-title,
   .animatic-slide.text-light blockquote,
-  .animatic-slide.text-light .stat,
+  .animatic-slide.text-light :is(.stat, .link-url),
   .animatic-slide.text-light :is(ul, ol, table) {
     color: var(--stage-ink);
     text-shadow: var(--stage-text-glow);

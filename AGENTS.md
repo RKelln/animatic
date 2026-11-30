@@ -55,9 +55,9 @@ missing browser exit 77 (skipped), they do not fail.
     python3 tools/shorten-includes.py [PATH ...] [--write]   # rewrite `../_sections/x.section.md` includes to the bare section name (proves each rewrite; no PATH = corpus roots)
     python3 build.py --corpus                      # every deck under corpus.yaml roots
     python3 check.py <talkfile> [--strict] [--cues out/cues.json]
-    python3 check.py --register                    # the canonical check register (1-53)
+    python3 check.py --register                    # the canonical check register (1-54)
     python3 check.py --corpus [ROOT] --strict      # warnings become deck failures
-    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 74  failed: 0"
+    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 75  failed: 0"
     python3 tests/browser_waypoint.py              # real-browser test for waypoints (exit 77: no chromium)
     python3 tests/browser_quick_select.py          # real-browser test for quick select (exit 77: no chromium)
     python3 tests/browser_specimens.py [DECK ...]  # clip check: every specimen deck, both themes, four window sizes; no slide clipped or on the edge (exit 77: no chromium)

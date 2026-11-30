@@ -377,6 +377,7 @@ layouts:
   titled: {description: "heading centred at the top, framed media centred below; implies piece"}
   split: {description: "half text, half media; the media fills the right half, full height"}
   cols: {description: "the screen's first list runs in two balanced columns under the title"}
+  link: {description: "a web address to visit: the title, the address and its QR code"}
 ```
 
 `layout=split` gives the slide two halves: the text on the left, and the media
@@ -399,6 +400,22 @@ neighbour, so the same list comes out smaller in a narrow window. With
 `reveal=list` the items step in reading order, down the left column and then the
 right, and hidden items keep their space. The document view and the handout show
 the list as usual.
+
+`layout=link` is a screen for a web address the room should visit. The address
+is the screen's type-in quote that is only a web address (`` > `example.org/page` ``,
+with or without `https://`; the same line the reading copy already links). The
+slide shows the screen's title and the address beside a QR code: the address
+without `https://` or a trailing slash, breaking only after a `/`, `?` or `&`,
+and the QR code for the full address (`https://` added when the line has no
+scheme). The code is drawn at build time (byte mode, error correction level M)
+on its own white ground with a quiet zone, whatever the theme or the picture
+behind it, because a phone reads dark on light. Text and code sit side by side,
+and in a window taller than wide the code goes under the text and shrinks before
+the text does. A media shot is the slide's full-bleed background, as under any
+slide text: `dim`, `kb`, `fit` and `text=` apply as usual. With no such quote on
+the screen the layout is ignored and the screen is laid out as usual (check 54).
+The document view, handout and web export are unchanged: they show the line as a
+type-in box linked to the address, with no QR code.
 
 Layouts are config, not grammar: the vocabulary grows by adding entries to
 `layouts.yaml` (`duo_right`, `duo_left`, …), never by editing the parser. A
@@ -1554,7 +1571,7 @@ that is not a list (check 48) · a malformed waypoint directive or `waypoints:` 
 **Warning** — unknown flag · a token matching no construct · flag value out of
 range · unknown theme · possible receipt in parens · a nested `(` inside a
 parenthetical · an attribution-shaped paragraph with no preceding quote ·
-media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53).
+media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53) · `layout=link` with no type-in web address on the screen (check 54).
 
 **Info** — `kb` on video · deck slug shadowing a library entry.
 

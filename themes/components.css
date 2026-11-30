@@ -498,6 +498,36 @@
   .animatic-slide.cols .screen-body > [data-cols] > li { margin: 0 0 0.6em; }
   /* its items carry their space below, so a grid after a quote or other block needs its own above */
   .animatic-slide.cols .screen-body > :not(.slide-title) + [data-cols] { margin-top: 0.45em; }
+
+  /* layout=link: a web address to visit. The title and the address (no
+     https://) are one left-aligned column and the QR code stands to its right,
+     the pair centred on the slide; in a window taller than wide the code goes
+     under the text. The code keeps its own white ground and quiet zone at any
+     theme or over any picture: a phone reads dark on light. Its size is in
+     viewport units, so the fit never shrinks it with the text. */
+  .animatic-slide.link .screen-body { flex-direction: row; gap: 5vw; }
+  .animatic-slide.link .link-text {
+    display: flex; flex-direction: column; align-items: flex-start;
+    max-width: 52vw; text-align: left;
+  }
+  .animatic-slide.link .link-text > .slide-title { margin-bottom: 0.3em; }
+  .link-url {
+    margin: 0; font-family: var(--font-mono, monospace); font-size: 1.45em;
+    line-height: 1.3; color: var(--stage-ink); overflow-wrap: break-word;
+  }
+  .link-qr {
+    flex: 0 0 auto; width: min(58vh, 34vw); aspect-ratio: 1;
+    border-radius: 0.6vh; overflow: hidden;
+    box-shadow: 0 0.6vh 2.4vh rgba(0, 0, 0, 0.28);
+  }
+  .link-qr .qr { display: block; width: 100%; height: 100%; }
+  @media (max-aspect-ratio: 1 / 1) {
+    .animatic-slide.link .screen-body { flex-direction: column; gap: 4vh; }
+    .animatic-slide.link .link-text { max-width: none; align-items: center; text-align: center; }
+    /* the code gives up height before the text has to shrink, down to a size
+       a phone still reads from the back of the room */
+    .link-qr { width: auto; max-width: 70vw; flex: 0 1 40vh; min-height: 20vh; }
+  }
   /* reveal=timer: the countdown keeps its space but is hidden and stopped until its press */
   .animatic-slide .timer-plate.pending { visibility: hidden; }
   .animatic-slide ol { padding-left: 1.4em; }

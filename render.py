@@ -57,6 +57,7 @@ from talkparse import (
     timer_match,
 )
 from mediaresolve import VIDEO_EXTS, MediaResolver, MediaRef, corner_colour
+from qr import qr_svg
 
 THEMES_DIR = Path(__file__).resolve().parent / "themes"
 KNOWN_THEMES = ("lecture", "workshop")
@@ -4642,13 +4643,38 @@ def quote_kind_attr(text: str) -> str:
 TYPE_IN_URL_RE = re.compile(r"^`((?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[A-Za-z0-9_./#?=&%~-]*)?)`$")
 
 
-def type_in_link(text: str, inner_html: str) -> str:
+def type_in_url(text: str) -> Optional[str]:
+    """The full address of a type-in line that is only a web address (a bare
+    `example.org/page` is https), else None."""
     m = TYPE_IN_URL_RE.match(text.strip())
     if not m:
+        return None
+    return m.group(1) if m.group(1).startswith("http") else "https://" + m.group(1)
+
+
+def type_in_link(text: str, inner_html: str) -> str:
+    url = type_in_url(text)
+    if url is None:
         return inner_html
-    url = m.group(1) if m.group(1).startswith("http") else "https://" + m.group(1)
     return re.sub(r"(<code>.*?</code>)", lambda c: f'<a class="md-link" href="{html.escape(url)}">{c.group(1)}</a>',
                   inner_html, count=1, flags=re.S)
+
+
+def link_url_block(screen: Screen) -> Optional[Block]:
+    """`layout=link`: the screen's first type-in quote that is only a web
+    address, which the slide shows as the address and its QR code."""
+    return next((b for b in screen.blocks if b.kind == "quote" and type_in_url(b.text)), None)
+
+
+def link_html(b: Block) -> tuple[str, str]:
+    """The address as the room reads it (no `https://`, no trailing slash), and
+    a QR code for the full address, drawn at build time as an SVG."""
+    url = type_in_url(b.text)
+    shown = re.sub(r"^https?://", "", url).rstrip("/")
+    # a long address breaks after a `/`, `?` or `&`, never inside a word
+    breakable = re.sub(r"([/?&])(?=.)", r"\1<wbr>", html.escape(shown))
+    return (f'<p class="link-url">{breakable}</p>',
+            f'<div class="link-qr">{qr_svg(url, "QR code for " + shown)}</div>')
 
 
 def quote_size_class(text: str) -> str:
@@ -4913,6 +4939,11 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
         # one per next-press.  With nothing on screen before the list, item 1
         # is showing on arrival; with a title first, none are.
         cols_done = False
+        link_qr = ""
+        link_b = link_url_block(screen) if sflags.get("layout") == "link" else None
+        if sflags.get("layout") == "link" and link_b is None:
+            print(f"warn      : {cue_id} ({screen_where(screen)}): layout=link needs a type-in web address "
+                  f"on the screen (> `example.org/page`); ignored")
         modes = screen_reveal_modes(screen)
         named = set()
         for sh in screen.shots:
@@ -4949,6 +4980,13 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                        and (b.level or 2) > (prev.level or 2))
                 cls = "slide-title subtitle" if sub else "slide-title"
                 body.append(f"<h{lvl} class='{cls}'>{timer_sub(inline_md(b.text), b)}</h{lvl}>")
+            elif b is link_b:
+                # layout=link: the address and its QR code in place of the
+                # type-in box (a `~` line under it has nothing to credit)
+                if i + 1 < len(blocks) and blocks[i + 1].kind == "quote-source":
+                    i += 1
+                url_html, link_qr = link_html(b)
+                body.append(url_html)
             elif b.kind == "quote":
                 # quote + its attribution share one centered block, with the
                 # credit line hugging the block's right edge
@@ -5026,6 +5064,9 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
             # on a credits screen were rendered above.
             i += 1
 
+        if link_qr:
+            # the text is one column and the QR code stands beside it
+            body = [f'<div class="link-text">{"".join(body)}</div>', link_qr]
         if body:
             inner.append(f'<div class="screen-body">{"".join(body)}</div>')
 
@@ -5085,6 +5126,8 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
         cls += " split"
     if layout_name == "cols":
         cls += " cols"
+    if layout_name == "link" and link_url_block(screen) is not None:
+        cls += " link"
     # per-slide text mode (shot flag `text=light|dark`): the author picks the
     # text colour for the ground — light glyphs for dark imagery, ink for
     # bright. Defaults to the room's identity colour (theme handles it).
@@ -5092,7 +5135,7 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
         cls += f" text-{sflags['text']}"
     layout_name = flags.get("layout")
     piece_active = (layout_name == "piece") or ("piece" in flags)
-    if ref is not None and flags.get("layout") is None and "piece" not in flags:
+    if ref is not None and flags.get("layout") in (None, "link") and "piece" not in flags:
         # full-bleed background media under screen text (image or video):
         # the common case; themes style the text zone for this ground
         cls += " over-media"

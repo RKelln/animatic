@@ -5,3 +5,4 @@ layouts:
   titled: {description: "heading centred at the top, framed media centred below; implies piece"}
   split: {description: "half text, half media: the media fills the right half edge to edge, full height (cover by default, fit=contain to letterbox); the text column is the left half"}
   cols: {description: "the screen's first list runs in two balanced columns under the title (a 4 to 8 item list that is short per item); a media shot is unaffected"}
+  link: {description: "a web address to visit: the title, the address without https:// and its QR code, beside each other; the address is the screen's type-in quote (> `example.org/page`); over media like any slide text"}

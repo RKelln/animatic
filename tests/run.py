@@ -17,6 +17,7 @@ Layers (spec: Verification):
   - playback_props                  card `playback:` (check 29) over a /tmp
     deck built from generated clips
   - ingest_props                    ingest.py name matching over a /tmp deck
+  - link_props                      layout=link and the QR encoder in qr.py
 
 Per fixture profile the runner: builds twice into temp dirs and requires the
 trees to be byte-identical (determinism, spec: Outputs — nav.json included);
@@ -53,7 +54,7 @@ os.environ["ANIMATIC_WAYPOINT_TOKEN_FILE"] = os.devnull
 
 import build as build_mod  # noqa: E402
 from properties import (check_props, cli_props, code_props, corpus_props, cue_props, html_props,  # noqa: E402
-                        ingest_props, include_props, kinds_props, timer_props, manifest_props, nav_props, playback_props,
+                        ingest_props, include_props, kinds_props, link_props, timer_props, manifest_props, nav_props, playback_props,
                         quick_props, shared_media_props, timing_props, watch_props,
                         waypoint_props)
 from properties.common import Fixture, load_meta_source  # noqa: E402
@@ -317,6 +318,18 @@ def main(argv=None) -> int:
     else:
         passed.append("kinds")
         print("ok    kinds")
+
+    # layout=link and the QR encoder
+    link_errors: list = []
+    link_props.check(link_errors)
+    if link_errors:
+        failed.append("link")
+        print("FAIL  link")
+        for e in link_errors[:12]:
+            print(f"      {e}")
+    else:
+        passed.append("link")
+        print("ok    link")
 
     # ingest name matching: a throwaway deck and inbox, --no-recover only
     ingest_errors: list = []

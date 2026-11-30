@@ -377,6 +377,24 @@ The question is who gets to change the rules.
 
 A framed object, with its title.
 
+## Links
+
+<!-- shot: layout=link -->
+### Slides and code
+
+> `example.org/talks/specimen`
+
+<!-- shot: river layout=link dim=0.55 text=light -->
+### A long address over a picture
+
+> `https://example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides`
+
+<!-- shot: layout=link -->
+## Scan to follow along
+### The page has every link from today
+
+> `https://example.org/w05/`
+
 ---
 
 ## Off-hero features

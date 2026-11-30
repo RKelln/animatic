@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `layout=link`: a screen for a web address. The screen's type-in address
+  (`` > `example.org/page` ``) shows as the address without `https://` beside a
+  QR code for it, with the screen's title; a media shot is the background, with
+  `dim` and the rest as usual. The QR code is drawn at build time by a small
+  encoder in `qr.py` (no new dependency; checked against a decoder at every
+  size). Check 54 warns when the screen has no address. Specimen screens in both
+  decks.
 - A stage note such as `(Timing: …)` between a `##` heading and the section's
   first shot (or at the top of the file) no longer makes a blank slide: it is
   ignored.
