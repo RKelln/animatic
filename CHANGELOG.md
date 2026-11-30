@@ -11,6 +11,14 @@
   come, with each screen's and section's planned time.
 - In the presenter window, "Press next to start the timer" (or the coming NEXT
   mark) flashes when the next press starts a `reveal=timer` countdown.
+- The presenter window's header is four fixed cells, Screen, Timer, Elapsed and
+  Schedule, each a label, one big value and two small lines. They keep their
+  places on every screen and at every window size (two rows of two in a narrow
+  window), so nothing reflows as you page. The timer cell also shows a waiting
+  `reveal=timer` countdown ("starts on the next press"). Text size and the
+  notes/image swap moved to the "On screen now" row, the list button to "Next
+  up"; the deck title and the waypoint status moved to a footer, and the
+  quick-select "Back to deck" line is a banner under the header.
 - `layout=cols` spaces its two columns by their text: each column is as wide as
   its longest item, and the room left over goes evenly before, between and after
   them, so short items sit together in the middle instead of at the left of two

@@ -30,12 +30,29 @@ In the presenter window, when the next press is the one that starts the countdow
 flashes (on a screen with `[next]` cues, the coming `▶ NEXT` mark flashes instead). The deck
 says so with `timerPending` (`{duration, presses}` or `null`) in `animatic-state`.
 
+## The header
+
+Four cells, always the same four in the same places, each read the same way: a small
+label, one big value, and two small lines under it. A cell with nothing to say keeps its
+place and goes quiet, and every line is one line (ellipsis, never a wrap), so the header
+is the same height on every screen and nothing moves as you page. Below about 830px wide
+the cells sit as two rows of two.
+
+| Cell | Big value | Small lines |
+| --- | --- | --- |
+| Screen (`· 25%` reached) | `‹ 12 / 48 ›`, the paging buttons either side; on a shelf screen, the section title | section, and `item 2 / 4` or `step 2 of 4` on a stepping screen; the cue id |
+| Timer | the countdown (dim while paused); a waiting `reveal=timer` shows its length dimmed; `—` on a screen without one | `of 5:00`, `p resumes`, `time is up` or `starts on the next press`; the keys |
+| Elapsed | the talk clock | the wall clock; `t restart` |
+| Schedule | `4 min spare`, `on time` or `4 min over` (red when a minute or more over) | `≈ 18 min of talk left · 14 min on the clock`; the talk length box and your pace |
+
+Tools sit with the pane they act on: `A−` `A+` and `⇅` on the "On screen now" row, `☰` on
+"Next up". The footer holds what is true for the whole session: the deck title, status
+messages, and the waypoint status. A quick-select jump adds a banner under the header.
+
 ## Time left
 
-The header shows how much talk is left against the time you have:
-`≈ 18 min of talk left · talk length [45] min · 14 min on the clock · 4 min over` (the last part turns
-solid when you are a minute or more over). Beside the position it also shows the share of
-screens reached, `12 / 48 · 25%`.
+The Schedule cell shows how much talk is left against the time you have, and the Screen
+cell's label shows the share of screens reached.
 
 - **Talk left** is the planned time of this screen (less the time already spent on it) and
   every screen after it, shelf screens excluded. Each screen's time is the deck clock
@@ -47,7 +64,7 @@ screens reached, `12 / 48 · 25%`.
   `no duration set`. A paging key leaves the box.
 - **Time on the clock** is the talk length less the elapsed clock, so press `t` when you start.
 - Once five planned minutes are behind you, and your pace differs from the plan by 10% or
-  more, `(at your pace so far ≈ 21 min)` says what the rest takes at that pace.
+  more, `your pace ≈ 21 min` says what the rest takes at that pace.
 
 ## Still to come
 
@@ -80,14 +97,14 @@ index (`title`, `st` the screen text, `sc` the script, and `sec` / `sec_title` /
 (the talk's own screen count, not the shelf), `hi` (the last index paging reaches from
 here), `jumped`, `returnTo` and `move` (`"jump"`, `"return"` or `"nav"`, so a later
 consumer can tell a jump from advancing). On a shelf screen the header shows the section
-title in place of "n / m", and a status line, `Quick: <title> · Esc returns to <n>`,
-shows while the deck is away from the talk, with a **Back to deck** button beside it that does what `Esc` does (for when the keyboard focus is elsewhere). If the deck lands on a shelf screen without a jump (a reload or a `#N` link), the line and button still show, and Esc or the button go to the talk's last screen. The projector shows neither.
+title in place of "n / m", and a banner under the header, `Quick: <title> · Esc returns to <n>`,
+shows while the deck is away from the talk, with a **Back to deck** button in it that does what `Esc` does (for when the keyboard focus is elsewhere). If the deck lands on a shelf screen without a jump (a reload or a `#N` link), the line and button still show, and Esc or the button go to the talk's last screen. The projector shows neither.
 
 ## Waypoints
 
 A deck built with `ANIMATIC_WAYPOINT_TOKEN` (docs/waypoints.md) publishes a word as the
-talk reaches marked slides, and this window shows the result on its own line under the
-header, `Waypoint: expanding ✓ 7:04pm`, or `Waypoint: expanding ✗ not sent, w to retry`
+talk reaches marked slides, and this window shows the result at the right of the
+footer, `Waypoint: expanding ✓ 7:04pm`, or `Waypoint: expanding ✗ not sent, w to retry` (in red)
 (and `… sending` while a request is out, `none yet` before the first word). The deck owns
 the publishing, and the token never leaves `present/index.html`: this page learns the
 state through the existing `animatic-state` message (a `waypoint` object, `null` when the
@@ -277,8 +294,7 @@ by `html_props`:
 ## The timer readout
 
 A screen with a `[Timer: ...]` token (spec: Timer screens) shows its countdown in the
-presenter header, beside the deck name: large digits, `paused` or `over time`, and the
-keys. The deck owns the timer and pushes `timer: {mode, endAt, left, duration}` in the
+header's Timer cell: large digits, `paused` or `over time`, and the keys. The deck owns the timer and pushes `timer: {mode, endAt, left, duration}` in the
 usual state message on every change (arrival, pause, reset, +/- a minute); the presenter
 repaints four times a second from the same wall clock, so the readout stays live between
 pushes. `p`, `0`, `+`, `-` in the presenter window post `animatic-timer` requests to the

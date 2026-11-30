@@ -1192,51 +1192,91 @@
     height: 100%; font-family: var(--font-ui);
   }
   .presenter {
-    height: 100vh;
-    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
-    gap: 0.8rem; padding: 0.8rem 1rem 1rem;
+    height: 100vh; box-sizing: border-box;
+    display: flex; flex-direction: column;
+    gap: 0.7rem; padding: 0.8rem 1rem 0.6rem;
   }
+  .presenter > .presenter-panes { flex: 1 1 0; }
+
+  /* ---- the header: four cells, the same four on every screen and at every
+     window size, each read the same way: a small label, ONE big value, two
+     small lines that explain it. A cell with nothing to say (no countdown on
+     this screen) keeps its place and goes quiet, so the eye learns where each
+     fact lives and nothing jumps when the presenter pages. Every line is a
+     single line (ellipsis, never a wrap), so the header's height is fixed. */
   .presenter-head {
-    display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
+    --ph-line: color-mix(in srgb, var(--stage-ink) 16%, transparent);
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.45fr);
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--ph-line);
+    font-variant-numeric: tabular-nums;
   }
-  .presenter-deck {
-    margin: 0; font-size: 0.82rem; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--stage-muted);
+  .ph-cell { min-width: 0; padding: 0 1rem; border-left: 1px solid var(--ph-line); }
+  .ph-cell:first-child { padding-left: 0; border-left: 0; }
+  .ph-cell:last-child { padding-right: 0; }
+  .ph-cell > p {
+    margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .presenter-clock {
-    margin: 0 0 0 auto; font-size: 0.95rem; font-variant-numeric: tabular-nums;
+  .ph-label {
+    font-size: 0.72rem; font-weight: 500; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--stage-accent);
   }
-  .presenter-elapsed { margin-left: 0.9rem; color: var(--stage-muted); font-size: 0.85em; }
-  .presenter-restart { margin-left: 0.5rem; font: inherit; font-size: 0.8em; color: inherit; background: none; border: 1px solid currentColor; border-radius: 0.3em; padding: 0 0.4em; cursor: pointer; opacity: 0.7; }
-  .presenter-restart:hover { opacity: 1; }
-  .presenter-nav { display: flex; align-items: center; gap: 0.5rem; }
-  .presenter-nav button {
-    padding: 0.15em 0.45em; border-radius: 0.5em; cursor: pointer;
+  .ph-big {
+    font-family: var(--font-display); line-height: 1.15;
+    font-size: clamp(1.5rem, 0.9rem + 1.25vw, 2.5rem);
+    font-variant-numeric: lining-nums tabular-nums; color: var(--stage-ink);
+    margin: 0.1rem 0 0.15rem !important;
+  }
+  .ph-sub { font-size: 0.82rem; line-height: 1.4; color: var(--stage-ink); }
+  .ph-sub.ph-quiet { color: var(--stage-muted); font-size: 0.75rem; }
+  /* a quiet cell: still there, plainly empty */
+  .ph-cell.is-none > :not(.ph-label) { opacity: 0.35; }
+  .ph-cell.is-none .ph-quiet { visibility: hidden; }
+
+  /* SCREEN: the position flanked by the paging buttons, so "where am I" and
+     "move" are one object */
+  .ph-screen .ph-big { display: flex; align-items: center; gap: 0.35em; overflow: visible; }
+  .ph-step {
+    flex: 0 0 auto; font: inherit; font-size: 0.6em; line-height: 1;
+    width: 1.5em; height: 1.5em; padding: 0; border-radius: 0.35em; cursor: pointer;
     background: var(--stage-overlay-bg); color: var(--stage-ink);
     border: 1px solid color-mix(in srgb, var(--stage-ink) 22%, transparent);
-    font-size: 1.1rem; line-height: 1;
   }
-  .presenter-nav button:hover { color: var(--stage-accent); }
-  .presenter-pos { color: var(--stage-muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-  /* the current screen's countdown, beside the clock and step info */
-  .presenter-timer {
-    margin: 0; display: flex; align-items: baseline; gap: 0.8rem;
-    font-size: 0.8rem; color: var(--stage-muted);
+  .ph-step:hover { color: var(--stage-accent); border-color: currentColor; }
+  .presenter-pos { white-space: nowrap; }
+  .ph-of { color: var(--stage-muted); font-size: 0.6em; }
+  .presenter-shelf {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.7em; color: var(--stage-accent);
   }
-  .presenter-timer[hidden] { display: none; }
-  .presenter-timer-label { letter-spacing: 0.18em; text-transform: uppercase; }
-  .presenter-timer-digits {
-    font-family: var(--font-display); font-size: 2.4rem; line-height: 1;
-    font-variant-numeric: lining-nums tabular-nums; color: var(--stage-ink);
-    min-width: 5ch;
-  }
+  .presenter-pct { color: var(--stage-muted); }
+
+  /* TIMER: the current screen's countdown */
+  .presenter-timer-state { font-weight: 700; }
   .presenter-timer.is-paused .presenter-timer-digits { opacity: 0.45; }
   .presenter-timer.is-zero .presenter-timer-digits,
-  .presenter-timer.is-zero .presenter-timer-state { color: var(--stage-alert); }
-  .presenter-timer-state { letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; min-width: 6em; }
-  .presenter-timer-keys { font-size: 0.72rem; }
+  .presenter-timer.is-zero .ph-label { color: var(--stage-alert); }
+  .presenter-timer.is-pending .presenter-timer-digits { opacity: 0.45; }
+  .presenter-timer.is-pending #presenter-timer-note { color: var(--stage-accent); font-weight: 600; }
+
+  /* ELAPSED */
+  .presenter-restart {
+    font: inherit; color: inherit; background: none; cursor: pointer;
+    border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+    border-radius: 0.3em; padding: 0 0.45em; line-height: 1.3;
+  }
+  .presenter-restart:hover { color: var(--stage-accent); border-color: currentColor; }
+
+  /* narrow windows: the same four cells as two rows of two, never a reflow
+     that depends on what each cell happens to say */
+  @media (max-width: 52rem) {
+    .presenter-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 0.6rem; }
+    .ph-cell:nth-child(3) { padding-left: 0; border-left: 0; }
+    .ph-cell:nth-child(2) { padding-right: 0; }
+  }
   /* the next press starts a revealed timer: its line in the notes flashes */
   .presenter-notes .flash {
     background: var(--stage-alert); color: var(--stage-bg); border-radius: 0.3em;
@@ -1247,23 +1287,29 @@
   @media (prefers-reduced-motion: reduce) {
     .presenter-notes .flash { animation: none; }
   }
-  /* time left, against the slot */
-  .presenter-plan {
-    margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem;
-    font-size: 0.95rem; font-variant-numeric: tabular-nums;
-  }
-  .presenter-plan[hidden] { display: none; }
-  .presenter-slot, .presenter-pace { color: var(--stage-muted); font-size: 0.85em; }
+  /* SCHEDULE: spare or over, against the talk length */
   .presenter-slot input {
-    width: 5.5ch; font: inherit; color: var(--stage-ink); background: none; text-align: right;
+    width: 4.5ch; font: inherit; color: var(--stage-ink); background: none; text-align: right;
+    padding: 0 0.2em;
     border: 1px solid color-mix(in srgb, var(--stage-ink) 25%, transparent); border-radius: 0.3em;
   }
-  .presenter-slack { font-weight: 600; }
-  .presenter-slack.is-over {
-    padding: 0.05em 0.5em; border-radius: 0.3em;
-    background: var(--stage-alert); color: var(--stage-bg);
+  .presenter-plan.is-spare .presenter-slack { color: var(--stage-ink); }
+  .presenter-plan.is-over .presenter-slack,
+  .presenter-plan.is-over .ph-label { color: var(--stage-alert); }
+
+  /* ---- the footer: what is true for the whole session, not this screen */
+  .presenter-foot {
+    flex: 0 0 auto; display: flex; align-items: baseline; gap: 1.2rem;
+    min-width: 0; padding-top: 0.4rem;
+    border-top: 1px solid color-mix(in srgb, var(--stage-ink) 12%, transparent);
+    font-size: 0.75rem; color: var(--stage-muted);
   }
-  .presenter-pct { white-space: pre; }
+  .presenter-foot > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .presenter-deck { flex: 0 1 auto; letter-spacing: 0.12em; text-transform: uppercase; }
+  .presenter-status { flex: 1 1 auto; color: var(--stage-ink); }
+  .wp-status { flex: 0 0 auto; margin-left: auto; }
+  .wp-status[hidden] { display: none; }
+  .wp-status.is-fail { color: var(--stage-alert); font-weight: 600; }
   /* still to come (key l): one line per screen, in place of next up */
   .presenter-upcoming {
     list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto;
@@ -1285,7 +1331,6 @@
   .presenter-upcoming .up-tag { color: var(--stage-accent); font-size: 0.85em; }
   .presenter-upcoming .up-time { color: var(--stage-muted); }
   body.next-list .presenter-pane-next > :is(.presenter-title, .preview, .presenter-notes) { display: none; }
-  .presenter-cue { margin: 0; color: var(--stage-muted); font-size: 0.8rem; letter-spacing: 0.05em; }
 
   .presenter-panes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.2rem; min-height: 0; }
   .presenter-pane {
@@ -1296,9 +1341,27 @@
     container-type: inline-size;
     overflow-y: auto;
   }
+  /* each pane's label row carries the tools that act on that pane: text size
+     and the notes/image swap on the current one, the list on next up */
+  .presenter-pane-head {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    gap: 0.5rem; min-height: 1.6rem;
+  }
   .presenter-label {
     margin: 0; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.18em;
     text-transform: uppercase; color: var(--stage-accent); flex: 0 0 auto;
+  }
+  .presenter-tools { display: flex; gap: 0.3rem; }
+  .presenter-tools button {
+    font-family: var(--font-ui); font-size: 0.8rem; line-height: 1;
+    min-width: 2em; padding: 0.25em 0.45em; border-radius: 0.35em; cursor: pointer;
+    background: none; color: var(--stage-muted);
+    border: 1px solid color-mix(in srgb, var(--stage-ink) 18%, transparent);
+  }
+  .presenter-tools button:hover { color: var(--stage-accent); border-color: currentColor; }
+  .presenter-tools button[aria-pressed="true"] {
+    color: var(--stage-accent); border-color: currentColor;
+    background: color-mix(in srgb, var(--stage-accent) 10%, transparent);
   }
   .presenter-title { margin: 0; font-family: var(--font-body); flex: 0 0 auto; }
   /* the current pane is the one being read from: bigger title, bigger notes.
@@ -1378,7 +1441,6 @@
   body.notes-top .presenter-pane .presenter-notes { order: 1; }
   body.notes-top .presenter-pane .presenter-live { order: 2; }
   body.notes-top .presenter-pane .preview { order: 3; }
-  .presenter-nav button[aria-pressed="true"] { color: var(--stage-accent); }
   .presenter-notes p { margin: 0.35em 0; }
   .presenter-notes p.stage-note { color: var(--stage-muted); font-size: 0.85em; font-style: italic; }
   /* a spoken list in the notes: the bullets the presenter is reading aloud.
@@ -1411,8 +1473,6 @@
     background: var(--stage-overlay-bg);
   }
   .presenter-live button:hover { color: var(--stage-accent); }
-  .presenter-status { display: none; margin: 0; color: var(--stage-muted); font-size: 0.8rem; }
-  .presenter-status.open { display: block; }
 
   /* ===================================================================
      DOCUMENT VIEW — the VO as prose; shots become figures

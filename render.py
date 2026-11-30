@@ -2918,7 +2918,7 @@ PRESENTER_UI_JS = r"""
 
   var state = null;
   var el = {};
-  ["wall", "elapsed", "ordinal", "count", "cue", "title", "next-title",
+  ["wall", "elapsed", "ordinal", "count", "cue", "where", "title", "next-title",
    "preview", "next-preview", "notes", "next-notes", "status", "live"]
     .forEach(function (key) {
       el[key] = document.getElementById("presenter-" + key);
@@ -2932,8 +2932,6 @@ PRESENTER_UI_JS = r"""
   function say(msg) {
     if (!el.status) return;
     el.status.textContent = msg || "";
-    if (msg) el.status.classList.add("open");
-    else el.status.classList.remove("open");
   }
 
   function label(text) {
@@ -3024,8 +3022,7 @@ PRESENTER_UI_JS = r"""
   function tick() {
     var now = new Date();
     if (el.wall) {
-      el.wall.textContent = two(now.getHours()) + ":" + two(now.getMinutes())
-        + ":" + two(now.getSeconds());
+      el.wall.textContent = two(now.getHours()) + ":" + two(now.getMinutes());
     }
     if (el.elapsed && state && state.startedAt) {
       var s = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
@@ -3072,29 +3069,36 @@ PRESENTER_UI_JS = r"""
     var box = document.getElementById("presenter-plan");
     if (!box || !state) return;
     var at = talkAt();
-    box.hidden = at < 0 || !cues[at];
-    if (box.hidden) return;
+    var slack = document.getElementById("presenter-slack");
+    var needEl = document.getElementById("presenter-need");
+    // the cell keeps its place when there is nothing to say (the header never
+    // reflows from one screen to the next); only its contents go quiet
+    box.classList.toggle("is-none", at < 0 || !cues[at]);
+    if (at < 0 || !cues[at]) { slack.textContent = "—"; needEl.textContent = ""; return; }
     var own = cues[at].secs || 0;
     var spent = at === arrived.index ? Math.min(own, (Date.now() - arrived.at) / 1000) : 0;
     var need = own - spent + planned(at + 1, cues.length);
     var done = planned(0, at) + spent;
     var elapsed = Math.max(0, (Date.now() - state.startedAt) / 1000);
     var slot = slotSeconds();
-    document.getElementById("presenter-need").textContent = "\u2248 " + mins(need) + " of talk left";
-    var slack = document.getElementById("presenter-slack");
+    // big: the one thing to read at a glance (spare or over); small: the two
+    // numbers it comes from (talk still to give, time still on the clock)
     var gap = slot - elapsed - need;
-    slack.textContent = !slot ? "no duration set"
-      : (elapsed > slot ? "time was up " + mins(elapsed - slot) + " ago"
-                        : mins(slot - elapsed) + " on the clock")
-        + " \u00b7 " + (Math.abs(gap) < 60 ? "on time"
-                        : mins(Math.abs(gap)) + (gap < 0 ? " over" : " spare"));
-    slack.classList.toggle("is-over", !!slot && gap <= -60);
+    slack.textContent = !slot ? "no length set"
+      : Math.abs(gap) < 60 ? "on time"
+      : mins(Math.abs(gap)) + (gap < 0 ? " over" : " spare");
+    needEl.textContent = "\u2248 " + mins(need) + " of talk left"
+      + (!slot ? ""
+         : elapsed > slot ? " \u00b7 time was up " + mins(elapsed - slot) + " ago"
+         : " \u00b7 " + mins(slot - elapsed) + " on the clock");
+    box.classList.toggle("is-over", !!slot && gap <= -60);
+    box.classList.toggle("is-spare", !!slot && gap >= 60);
     // the plan is a word count; once enough of it is behind, say how long the
     // rest takes at the pace so far (not for a wildly off clock: not restarted)
     var pace = done >= 300 ? elapsed / done : 1;
     document.getElementById("presenter-pace").textContent =
       Math.abs(pace - 1) >= 0.1 && pace > 0.5 && pace < 2
-        ? "(at your pace so far \u2248 " + mins(need * pace) + ")" : "";
+        ? " \u00b7 your pace \u2248 " + mins(need * pace) : "";
   }
   if (slotIn) {
     // the box shows the length in force: the typed one, else the deck's `dur`
@@ -3197,14 +3201,33 @@ PRESENTER_UI_JS = r"""
     var box = document.getElementById("presenter-timer");
     if (!box) return;
     var t = state && state.timer;
-    box.hidden = !t;
-    if (!t) return;
-    var rem = t.mode === "running" ? t.endAt - Date.now() : t.left;
+    var wait = !t && state && state.timerPending;
     var digits = document.getElementById("presenter-timer-digits");
     var lab = document.getElementById("presenter-timer-state");
-    if (digits) digits.textContent = timerText(rem);
-    if (lab) lab.textContent = t.mode === "paused" ? "paused" : rem <= 0 ? "over time" : "";
+    var note = document.getElementById("presenter-timer-note");
     var home = document.getElementById("presenter-timer-home");
+    // the cell keeps its place on every screen; with no countdown it goes quiet
+    box.classList.toggle("is-none", !t && !wait);
+    box.classList.toggle("is-pending", !!wait);
+    if (!t) {
+      box.classList.remove("is-paused", "is-zero");
+      if (lab) lab.textContent = "";
+      if (home) home.hidden = true;
+      if (wait) {
+        if (digits) digits.textContent = timerText(wait.duration);
+        if (note) note.textContent = wait.presses === 1 ? "starts on the next press"
+          : "starts in " + wait.presses + " presses";
+      } else {
+        if (digits) digits.textContent = "—";
+        if (note) note.textContent = "none on this screen";
+      }
+      return;
+    }
+    var rem = t.mode === "running" ? t.endAt - Date.now() : t.left;
+    if (digits) digits.textContent = timerText(rem);
+    if (lab) lab.textContent = t.mode === "paused" ? " · paused" : rem <= 0 ? " · over time" : "";
+    if (note) note.textContent = t.mode === "paused" ? "p resumes"
+      : rem <= 0 ? "time is up" : "of " + timerText(t.duration || 0);
     if (home) home.hidden = !t.home;
     box.classList.toggle("is-paused", t.mode === "paused");
     box.classList.toggle("is-zero", rem <= 0);
@@ -3267,16 +3290,19 @@ PRESENTER_UI_JS = r"""
     var pct = document.getElementById("presenter-pct");
     if (pct) pct.textContent = i < state.count
       ? " \u00b7 " + Math.round(100 * (i + 1) / state.count) + "%" : "";
-    if (el.cue) {
-      el.cue.textContent = cur
-        ? cur.id + (cur.movement_label ? " \u00b7 " + cur.movement_label : "")
-          + (state.steps
-            ? (state.stepImages
-                ? " \u00b7 step " + state.step + " of " + state.steps
-                : " \u00b7 item " + state.step + " / " + state.steps)
-            : "")
-        : "";
+    // under the big number: where in the talk (section, then the step on a
+    // stepping screen), and the cue id on its own quiet line
+    if (el.where) {
+      var where = cur ? (cur.quick ? "quick-select shelf"
+                         : cur.movement_label || "Opening") : "";
+      if (cur && state.steps) {
+        where += (state.stepImages ? " \u00b7 step " + state.step + " of " + state.steps
+                                   : " \u00b7 item " + state.step + " / " + state.steps);
+      }
+      el.where.textContent = where;
+      el.where.title = where;
     }
+    if (el.cue) el.cue.textContent = cur ? cur.id : "";
     if (el.title) el.title.textContent = cueTitle(cur);
     if (el["next-title"]) {
       el["next-title"].textContent = nxt || !(cur && cur.quick) ? cueTitle(nxt) : "end of section";
@@ -3785,6 +3811,7 @@ PRESENTER_UI_JS = r"""
     var w = state && state.waypoint;
     wpLine.hidden = !w;
     if (!w) { wpLine.textContent = ""; return; }
+    wpLine.classList.toggle("is-fail", !!w.word && w.status === "fail");
     var t = "";
     if (w.at) {
       var d = new Date(w.at), h = d.getHours();
@@ -4260,10 +4287,22 @@ MEDIA_JS = r"""
 
 
 QUICK_CSS = """<style>
-  .presenter-shelf { color: var(--stage-accent); font-size: 0.9rem; letter-spacing: 0.04em; }
   .presenter-shelf[hidden], .presenter-quick[hidden], .quick[hidden] { display: none; }
-  .presenter-quick-back { margin-left: 0.6rem; font: inherit; padding: 0.1rem 0.7rem; cursor: pointer; }
-  .presenter-quick { flex: 1 0 100%; margin: 0; font-size: 0.85rem; color: var(--stage-accent); }
+  /* away from the talk: a banner of its own under the header, in the accent,
+     because the next press does not continue the talk until Esc */
+  .presenter-quick {
+    flex: 0 0 auto; margin: 0; display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.8rem; border-radius: 0.4rem;
+    font-size: 0.9rem; color: var(--stage-accent);
+    border: 1px solid color-mix(in srgb, var(--stage-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--stage-accent) 9%, transparent);
+  }
+  .presenter-quick > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .presenter-quick-back {
+    margin-left: auto; flex: 0 0 auto; font: inherit; font-size: 0.85rem; cursor: pointer;
+    padding: 0.15rem 0.8rem; border-radius: 0.35em;
+    color: var(--stage-bg); background: var(--stage-accent); border: 0;
+  }
   .quick {
     position: fixed; inset: 0; z-index: 90;
     display: flex; align-items: flex-start; justify-content: center;
@@ -4500,7 +4539,7 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
     ).replace("<", "\\u003c")   # cannot open a script element from data
 
     # the status line exists only in a build that publishes (it had the token)
-    waypoint_line = ('<p class="presenter-quick" id="presenter-waypoint" hidden></p>\n'
+    waypoint_line = ('<span class="wp-status" id="presenter-waypoint" hidden></span>\n'
                      if waypoints_live and waypoint_words(talk) else "")
     doc = f"""<!DOCTYPE html>
 <html lang="en">
@@ -4513,47 +4552,64 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <body class="view-presenter">
 <div class="presenter">
 <header class="presenter-head">
-<p class="presenter-deck">{title}</p>
-<p class="presenter-timer" id="presenter-timer" hidden><span class="presenter-timer-label">timer</span>
-<span class="presenter-timer-digits" id="presenter-timer-digits">0:00</span>
-<span class="presenter-timer-state" id="presenter-timer-state"></span>
-<span class="presenter-timer-keys">p pause &middot; 0 reset &middot; + / - one minute<span id="presenter-timer-home" hidden> &middot; j back to its start</span></span></p>
-<p class="presenter-plan" id="presenter-plan" hidden><span id="presenter-need"></span>
-<label class="presenter-slot">talk length <input type="text" inputmode="numeric" id="presenter-slot" size="3" maxlength="4" placeholder="none" autocomplete="off" title="Minutes you have, counted from the start of elapsed time"> min</label>
-<span class="presenter-slack" id="presenter-slack"></span>
-<span class="presenter-pace" id="presenter-pace"></span></p>
-<p class="presenter-clock"><span id="presenter-wall">--:--:--</span>
-<span class="presenter-elapsed">elapsed <span id="presenter-elapsed">0:00</span>
-<button type="button" id="presenter-restart" class="presenter-restart" title="Restart elapsed time and all timers (t)">restart (t)</button></span></p>
-<nav class="presenter-nav" aria-label="deck navigation">
-<button type="button" id="presenter-prev" aria-label="previous screen">&#8249;</button>
-<span class="presenter-pos"><span id="presenter-ordinal">1</span> / <span id="presenter-count">1</span><span class="presenter-pct" id="presenter-pct"></span></span><span class="presenter-shelf" id="presenter-shelf" hidden></span>
+<section class="ph-cell ph-screen">
+<p class="ph-label">Screen<span class="presenter-pct" id="presenter-pct"></span></p>
+<p class="ph-big"><button type="button" id="presenter-prev" class="ph-step" aria-label="previous screen" title="Previous (&larr;)">&#8249;</button><span class="presenter-pos"><span id="presenter-ordinal">1</span><span class="ph-of"> / <span id="presenter-count">1</span></span></span><span class="presenter-shelf" id="presenter-shelf" hidden></span><button type="button" id="presenter-next" class="ph-step" aria-label="next screen" title="Next (&rarr;)">&#8250;</button></p>
+<p class="ph-sub" id="presenter-where"></p>
+<p class="ph-sub ph-quiet" id="presenter-cue"></p>
+</section>
+<section class="ph-cell ph-timer presenter-timer is-none" id="presenter-timer">
+<p class="ph-label">Timer<span class="presenter-timer-state" id="presenter-timer-state"></span></p>
+<p class="ph-big presenter-timer-digits" id="presenter-timer-digits">&mdash;</p>
+<p class="ph-sub" id="presenter-timer-note"></p>
+<p class="ph-sub ph-quiet presenter-timer-keys">p pause &middot; 0 reset &middot; &plusmn; a minute<span id="presenter-timer-home" hidden> &middot; j back</span></p>
+</section>
+<section class="ph-cell ph-clock">
+<p class="ph-label">Elapsed</p>
+<p class="ph-big" id="presenter-elapsed">0:00</p>
+<p class="ph-sub"><span id="presenter-wall">--:--</span> now</p>
+<p class="ph-sub ph-quiet"><button type="button" id="presenter-restart" class="presenter-restart" title="Restart elapsed time and all timers (t)">t restart</button></p>
+</section>
+<section class="ph-cell ph-plan presenter-plan is-none" id="presenter-plan">
+<p class="ph-label">Schedule</p>
+<p class="ph-big presenter-slack" id="presenter-slack">&mdash;</p>
+<p class="ph-sub"><span id="presenter-need"></span></p>
+<p class="ph-sub ph-quiet"><label class="presenter-slot">talk length <input type="text" inputmode="numeric" id="presenter-slot" size="3" maxlength="4" placeholder="none" autocomplete="off" title="Minutes you have, counted from the start of elapsed time"> min</label><span class="presenter-pace" id="presenter-pace"></span></p>
+</section>
+</header>
+<p class="presenter-quick" id="presenter-quick" hidden><span id="presenter-quick-text"></span> <button type="button" id="presenter-quick-back" class="presenter-quick-back">Back to deck</button></p>
+<main class="presenter-panes">
+<section class="presenter-pane presenter-pane-current">
+<div class="presenter-pane-head">
+<h2 class="presenter-label">On screen now</h2>
+<span class="presenter-tools">
 <button type="button" id="presenter-smaller" aria-label="smaller notes text" title="Smaller notes text ([)">A&minus;</button>
 <button type="button" id="presenter-bigger" aria-label="bigger notes text" title="Bigger notes text (])">A+</button>
 <button type="button" id="presenter-flip" class="presenter-flip" aria-label="put the notes above the slide image" title="Swap notes and slide image, top / bottom (f)">&#8645;</button>
-<button type="button" id="presenter-list" aria-label="list the screens still to come" title="List what is still to come, in place of next up (l)">&#9776;</button>
-<button type="button" id="presenter-next" aria-label="next screen">&#8250;</button>
-</nav>
-<p class="presenter-quick" id="presenter-quick" hidden><span id="presenter-quick-text"></span> <button type="button" id="presenter-quick-back" class="presenter-quick-back">Back to deck</button></p>
-{waypoint_line}</header>
-<p class="presenter-cue" id="presenter-cue"></p>
-<main class="presenter-panes">
-<section class="presenter-pane presenter-pane-current">
-<h2 class="presenter-label">On screen now</h2>
+</span>
+</div>
 <p class="presenter-title" id="presenter-title"></p>
 <div class="preview" id="presenter-preview"></div>
 <div class="presenter-live" id="presenter-live"></div>
 <div class="presenter-notes" id="presenter-notes"></div>
 </section>
 <section class="presenter-pane presenter-pane-next">
+<div class="presenter-pane-head">
 <h2 class="presenter-label" id="presenter-next-label">Next up</h2>
+<span class="presenter-tools">
+<button type="button" id="presenter-list" aria-label="list the screens still to come" title="List what is still to come, in place of next up (l)">&#9776;</button>
+</span>
+</div>
 <p class="presenter-title" id="presenter-next-title"></p>
 <div class="preview" id="presenter-next-preview"></div>
 <div class="presenter-notes" id="presenter-next-notes"></div>
 <ol class="presenter-upcoming" id="presenter-upcoming" hidden></ol>
 </section>
 </main>
-<p class="presenter-status" id="presenter-status" role="status"></p>
+<footer class="presenter-foot">
+<span class="presenter-deck">{title}</span>
+<span class="presenter-status" id="presenter-status" role="status"></span>
+{waypoint_line}</footer>
 {QUICK_HTML}<script type="application/json" id="cue-index">{cue_index}</script>
 <script>
 {PRESENTER_UI_JS}
