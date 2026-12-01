@@ -80,7 +80,9 @@ cell's label shows the share of screens reached.
 
 `l` (or the ☰ button) replaces the next-up pane with a one-line-per-screen list of the rest
 of the talk: number, title, `exercise` / `room` / `timer` marks and planned time, grouped by
-section with each section's time left. It is remembered per browser. The list is for
+section with each section's time left. A screen with no heading is named by its shot's
+slug, else by the first line it shows, else by its kind (quick search results are named the
+same way). It is remembered per browser. The list is for
 reading; clicking it does not move the deck.
 
 ## Quick select

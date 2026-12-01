@@ -382,18 +382,21 @@ A framed object, with its title.
 <!-- shot: layout=link -->
 ### Slides and code
 
-> `example.org/talks/specimen`
+[example.org/talks/specimen](https://example.org/talks/specimen)
 
 <!-- shot: river layout=link dim=0.55 text=light -->
 ### A long address over a picture
 
-> `https://example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides`
+[example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides](https://example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides)
 
 <!-- shot: layout=link -->
 ## Scan to follow along
 ### The page has every link from today
 
-> `https://example.org/w05/`
+[example.org/w05/](https://example.org/w05/)
+
+<!-- shot: layout=link -->
+[example.org/no-title](https://example.org/no-title)
 
 ---
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Format change:** a `layout=link` screen's address is a markdown link on its
+  own paragraph, under an optional title, in place of a type-in quote. The slide
+  shows the link's text beside the QR code. A bare
+  `https://…` line works too, and `layout=url` is an alias.
+- The presenter window names an untitled screen by its shot's slug, before its
+  first line of text or a label such as "media screen".
 - The presenter window shows stage notes where they are written, between the
   spoken paragraphs, instead of gathering them under the speech.
 - A stage note written over several lines keeps its line breaks and lists in the

@@ -6,9 +6,9 @@
   format bits in both copies say level M and a valid mask; and the SVG for one
   address is pinned (that exact code was read back by a decoder when it was
   blessed: a change here must be decoded again before the hash moves);
-- a `layout=link` screen draws the title, the address without `https://` (with
+- a `layout=link` screen draws the title, the link's text without `https://` (with
   break points after `/`) and an inline SVG QR code in place of the type-in box;
-  a screen with no type-in address is laid out as usual and check 54 warns.
+  a screen with no link on its own paragraph is laid out as usual and check 54 warns.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from pathlib import Path
 import build as build_mod
 import check as check_mod
 import qr
+import talkparse
 
 PINNED = ("https://example.org/w05/", "a65852a6808f683d")
 
@@ -35,12 +36,22 @@ slug: link-props
 <!-- shot: layout=link -->
 ### Slides and code
 
-> `example.org/talks/w05`
+[example.org/talks/w05](https://example.org/talks/w05)
+
+Spoken words, with [a link](https://example.org/x).
 
 <!-- shot: layout=link -->
 ### No address here
 
 > `typed text`
+
+<!-- shot: layout=url -->
+[example.org/alias](https://example.org/alias)
+
+<!-- shot: layout=link -->
+https://example.org/wiki/A_(b)
+
+Said after it.
 """
 
 
@@ -98,9 +109,23 @@ def check(errors: list) -> None:
                 errors.append("link: the address is not shown bare with break points after `/`")
             if '<svg class="qr"' not in html or "blockquote" in html:
                 errors.append("link: no QR code, or the type-in box is still drawn")
+        script = talkparse.build_talk(talk).screens[0]
+        said = [b.text for b in script.blocks if b.kind == "vo"]
+        if len(said) != 1 or not said[0].startswith("Spoken words"):
+            errors.append(f"link: the address is spoken, or the voice-over is lost: {said}")
+        third = re.search(r'<section id="link-props-003" class="([^"]*)"', page)
+        if not third or " link" not in f" {third.group(1)}":
+            errors.append("link: `layout=url` is not taken as `layout=link`")
+        bare = talkparse.build_talk(talk).screens[3]
+        got = [(b.link, b.text) for b in bare.blocks]
+        if got != [(True, "[https://example.org/wiki/A_(b)](https://example.org/wiki/A_%28b%29)"),
+                   (False, "Said after it.")]:
+            errors.append(f"link: a bare address is not taken as the screen's link: {got}")
+        if '<p class="link-url">example.org/<wbr>wiki/<wbr>A_(b)</p>' not in page:
+            errors.append("link: a bare address is not shown without https://")
         if not second or " link" in f" {second.group(1)}":
             errors.append("link: a screen with no address took the link layout")
-        if "layout=link needs a type-in web address" not in out.getvalue():
+        if "layout=link needs a markdown link" not in out.getvalue():
             errors.append("link: the build did not warn about the screen with no address")
         res = check_mod.check_file(talk, strict=False, cues_path=None)
         if [f.check for f in res.findings if f.check == 54] != [54]:

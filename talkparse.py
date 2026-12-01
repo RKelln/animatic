@@ -103,6 +103,8 @@ CONTINUE_WORDS = ("continue", "cont")
 # Fallback when no yaml present: the built-in roles above.
 # Layout vocabulary (Tier B, config-driven via layouts.yaml).
 LAYOUTS = ("piece", "duo", "titled", "split", "cols", "link")
+LAYOUT_ALIASES = {"url": "link"}   # `layout=url` is `layout=link`
+BARE_URL_RE = re.compile(r"https?://\S+")   # a `layout=link` address on its own
 # Known flags (spec: The shot directive Tier B table — per-shot flags; role/layout now config flags).
 KNOWN_FLAGS = ("kb", "dim", "fit", "text", "advance", "playback", "sound", "silent",
                "under", "blur", "anchor", "still", "reveal", "live", "do", "waypoint", "bg",
@@ -593,6 +595,9 @@ class Block:
     # Agent instructions (`{...}` paragraphs): for the agent export; a collapsed
     # chip in the speaker notes; nothing else sees them.
     agent: list = field(default_factory=list)
+    # kind "quote" only: a `layout=link` screen's address, written as a markdown
+    # link on its own paragraph.
+    link: bool = False
     # kind "print" only: the blocks written under a `[notes]` line.  Handout
     # only: never on a slide, never spoken, never in cues.
     inner: list = field(default_factory=list)
@@ -1487,6 +1492,7 @@ def _apply_role_flag(shot: Shot, value: str, token: str, vocab=None) -> None:
 def _apply_layout_flag(shot: Shot, value: str, token: str, vocab=None) -> None:
     """Apply a `layout=<name>` flag token (replaces flat piece/duo)."""
     vocab = tuple(vocab) if vocab is not None else LAYOUTS_DYNAMIC
+    value = LAYOUT_ALIASES.get(value, value)
     if value not in set(vocab):
         shot.warnings.append(
             f"check 25: {token!r} names unknown layout {value!r}; "
@@ -2569,6 +2575,14 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                 cur.blocks.append(qb)
                 continue
             spoken, stage = split_parens(clean)
+            link_screen = (not rb.get("print") and bool(cur.shots)
+                           and cur.shots[0].flags.get("layout") == "link")
+            if link_screen and BARE_URL_RE.fullmatch(clean.strip()):
+                # a bare address is the link to itself; what would end a
+                # markdown link early is percent-encoded
+                url = clean.strip().replace("[", "%5B").replace("]", "%5D")
+                target = url.replace("(", "%28").replace(")", "%29")
+                spoken, stage = f"[{url}]({target})", []
             if any(OLD_DO_NOTE_RE.match(st) for st in stage):
                 talk.warnings.append(
                     f"line {rb.get('line', 0)}: check 55: (Do: ...) is an "
@@ -2633,6 +2647,12 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                 pending_role = None
             elif credits_open:
                 bkind = "credits"   # credits screen entries: screen text, never VO
+            # layout=link: a paragraph that is only a markdown link is the
+            # screen's address, shown and never spoken
+            is_link = (bkind == "vo" and link_screen
+                       and _LINK_RE.fullmatch(spoken) is not None)
+            if is_link:
+                bkind = "quote"
             if bkind == "vo" and (spoken.startswith("~ ")
                                   or spoken.startswith("Source: ")):
                 # check 24: the line reads as an attribution but does not sit
@@ -2648,7 +2668,7 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                 )
             pb = Block(kind=bkind, text=spoken, stage=stage, line=rb.get("line", 0),
                        line_end=rb.get("line_end", 0) or rb.get("line", 0),
-                       spoken=is_spoken, refs=pmarks)
+                       spoken=is_spoken, refs=pmarks, link=is_link)
             if bkind == "vo" and TIMER_TOKEN_RE.search(spoken):
                 if TIMER_TOKEN_RE.fullmatch(spoken):
                     # a token alone on its line is a timer block, not speech

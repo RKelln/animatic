@@ -47,6 +47,7 @@ from talkparse import (
     Block,
     LIST_ITEM_RE,
     ORDERED_ITEM_RE,
+    _LINK_RE,
     Screen,
     Talk,
     TIMER_TOKEN_RE,
@@ -3023,7 +3024,7 @@ PRESENTER_UI_JS = r"""
 
   function cueTitle(cue) {
     if (!cue) return "end of deck";
-    return cue.title || KIND_LABEL[cue.kind] || "screen " + cue.ordinal;
+    return cue.title || cue.slug || KIND_LABEL[cue.kind] || "screen " + cue.ordinal;
   }
 
   function fillNotes(node, notes) {
@@ -3775,7 +3776,7 @@ PRESENTER_UI_JS = r"""
     var t = String(c.st || "").split("\n")[0];
     return t.length > 90 ? t.slice(0, 87) + "..." : t;
   }
-  function qCueTitle(c) { return c.title || qFirstLine(c) || cueTitle(c); }
+  function qCueTitle(c) { return c.title || c.slug || qFirstLine(c) || cueTitle(c); }
   function qCueLabel(c, k) {
     if (c.sec_title) return c.sec_title;
     var sec = c.movement_number ? "Section " + c.movement_number
@@ -4619,6 +4620,7 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
         shot = screen.media_shot
         ref = resolver.resolve(shot.slug) if (shot and shot.slug) else None
         mv = next((m for m in talk.movements if m.index == screen.movement), None)
+        slug = next((s.slug for s in screen.shots if s.slug), "")
         index.append({
             "id": f"{deck_slug(talk)}-{screen.idx:03d}",
             "ordinal": screen.idx,
@@ -4628,6 +4630,8 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
             "movement_number": (mv.number if mv.number is not None else mv.index) if mv is not None else 0,
             "kind": screen_kind(screen),
             "title": plain_md(screen_title(screen)) if screen_title(screen) else "",
+            # names an untitled screen better than its kind does
+            **({"slug": slug} if slug else {}),
             # a live screen has nothing to preview: the presenter labels it
             # instead of showing a thumbnail
             "live": bool(ref is not None and ref.live),
@@ -4787,20 +4791,20 @@ def type_in_link(text: str, inner_html: str) -> str:
 
 
 def link_url_block(screen: Screen) -> Optional[Block]:
-    """`layout=link`: the screen's first type-in quote that is only a web
-    address, which the slide shows as the address and its QR code."""
-    return next((b for b in screen.blocks if b.kind == "quote" and type_in_url(b.text)), None)
+    """`layout=link`: the screen's address (a markdown link on its own
+    paragraph), which the slide shows with its QR code."""
+    return next((b for b in screen.blocks if b.link), None)
 
 
 def link_html(b: Block) -> tuple[str, str]:
-    """The address as the room reads it (no `https://`, no trailing slash), and
-    a QR code for the full address, drawn at build time as an SVG."""
-    url = type_in_url(b.text)
-    shown = re.sub(r"^https?://", "", url).rstrip("/")
+    """The link's text as the room reads it (no `https://`, no trailing slash),
+    and a QR code for its address, drawn at build time as an SVG."""
+    m = _LINK_RE.fullmatch(b.text.strip())
+    shown = re.sub(r"^https?://", "", plain_md(m.group(1))).rstrip("/")
     # a long address breaks after a `/`, `?` or `&`, never inside a word
     breakable = re.sub(r"([/?&])(?=.)", r"\1<wbr>", html.escape(shown))
     return (f'<p class="link-url">{breakable}</p>',
-            f'<div class="link-qr">{qr_svg(url, "QR code for " + shown)}</div>')
+            f'<div class="link-qr">{qr_svg(m.group(2), "QR code for " + shown)}</div>')
 
 
 def quote_size_class(text: str) -> str:
@@ -5068,8 +5072,8 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
         link_qr = ""
         link_b = link_url_block(screen) if sflags.get("layout") == "link" else None
         if sflags.get("layout") == "link" and link_b is None:
-            print(f"warn      : {cue_id} ({screen_where(screen)}): layout=link needs a type-in web address "
-                  f"on the screen (> `example.org/page`); ignored")
+            print(f"warn      : {cue_id} ({screen_where(screen)}): layout=link needs a markdown link on its "
+                  f"own paragraph ([example.org/page](https://example.org/page)); ignored")
         modes = screen_reveal_modes(screen)
         named = set()
         for sh in screen.shots:
@@ -5107,8 +5111,8 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                 cls = "slide-title subtitle" if sub else "slide-title"
                 body.append(f"<h{lvl} class='{cls}'>{timer_sub(inline_md(b.text), b)}</h{lvl}>")
             elif b is link_b:
-                # layout=link: the address and its QR code in place of the
-                # type-in box (a `~` line under it has nothing to credit)
+                # layout=link: the address and its QR code (a `~` line under
+                # it has nothing to credit)
                 if i + 1 < len(blocks) and blocks[i + 1].kind == "quote-source":
                     i += 1
                 url_html, link_qr = link_html(b)
@@ -5749,7 +5753,8 @@ def _doc_screen_blocks(talk: Talk, screen: Screen, resolver: MediaResolver,
             headings.append((lvl, plain_md(strip_timer_tokens(b.text)), anchor))
             out.append(f"<h{lvl} class='screen-heading'>{timer_sub(_cite_links(inline_md(_with_cites(b, cite_no))), b, 'doc')}</h{lvl}>")
         elif b.kind == "quote":
-            out.append(f"<blockquote{quote_kind_attr(b.text)}>{type_in_link(b.text, timer_sub(_cite_links(quote_paras_html(_with_cites(b, cite_no))), b, 'doc'))}</blockquote>")
+            kind_attr = ' class="type-in"' if b.link else quote_kind_attr(b.text)
+            out.append(f"<blockquote{kind_attr}>{type_in_link(b.text, timer_sub(_cite_links(quote_paras_html(_with_cites(b, cite_no))), b, 'doc'))}</blockquote>")
         elif b.kind == "quote-source":
             out.append(f'<p class="doc-quote-source">{inline_md(b.text)}</p>')
         elif b.kind == "list":
