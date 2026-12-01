@@ -291,6 +291,11 @@ def speaker_notes(screen: Screen) -> list:
                 out.append((b, "".join(inner)))
         for st in b.stage:
             out.append((b, f'<p class="stage-note">({html.escape(st)})</p>'))
+        for a in b.agent:
+            # collapsed: it is for the agent, there to open when checking one
+            out.append((b, '<details class="agent-note"><summary tabindex="-1" '
+                           'onmousedown="event.preventDefault()">agent</summary>'
+                           f'<p>{html.escape(a)}</p></details>'))
     return out
 
 
@@ -2611,6 +2616,7 @@ PRESENTER_JS = r"""
     document.querySelectorAll(".animatic-slide"));
   var statusEl = document.getElementById("deck-status");
   var startedAt = Date.now();   // the talk clock; the presenter can restart it
+  var heldAt = null;            // set while the clock stands still (first screen)
 
   function say(msg) {
     if (!statusEl) return;
@@ -2636,7 +2642,7 @@ PRESENTER_JS = r"""
           // is a row of bare <li>s, and the bullets the presenter reads would
           // lose their markers in the other window.
           var tag = k.tagName ? k.tagName.toUpperCase() : "";
-          vo.push((tag === "UL" || tag === "OL" || tag === "PRE")
+          vo.push((tag === "UL" || tag === "OL" || tag === "PRE" || tag === "DETAILS")
                   ? k.outerHTML : k.innerHTML);
         }
       }
@@ -2743,7 +2749,7 @@ PRESENTER_JS = r"""
       pressesDone: window.animatic.pressesDone(),
       steps: window.animatic.steps(),
       stepImages: window.animatic.stepImages(),
-      startedAt: startedAt,
+      startedAt: startedAt, heldAt: heldAt,
       // the stage's size: a preview is drawn at it, then scaled to its box
       deckW: window.innerWidth, deckH: window.innerHeight,
       notes: notesOf(slides[i]),
@@ -2864,6 +2870,7 @@ PRESENTER_JS = r"""
     }
     else if (d.type === "animatic-restart-clock") {
       startedAt = Date.now();
+      if (heldAt !== null) heldAt = startedAt;
       if (window.animatic.timer) window.animatic.timer.resetAll();
       push();
     }
@@ -2882,6 +2889,20 @@ PRESENTER_JS = r"""
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "s" || e.key === "S") { e.preventDefault(); togglePresenter(); }
   });
+
+  // The talk clock does not advance on the first screen, so waiting there for
+  // the talk to begin costs nothing.  Leaving moves the start forward by the
+  // wait.  Registered before push, which then sends the new values.
+  function holdClock() {
+    var first = window.animatic.current() === 0;
+    if (first && heldAt === null) heldAt = Date.now();
+    else if (!first && heldAt !== null) {
+      startedAt += Date.now() - heldAt;
+      heldAt = null;
+    }
+  }
+  holdClock();
+  window.animatic.addOnChange(holdClock);
 
   // Every arrival, including the ones the live module drives.
   window.animatic.addOnChange(push);
@@ -2961,7 +2982,7 @@ PRESENTER_UI_JS = r"""
     var i, p, box;
     for (i = 0; i < notes.vo.length; i++) {
       var m = notes.vo[i];
-      if (/^\s*<(ul|ol|pre|div|blockquote)\b/i.test(m)) {
+      if (/^\s*<(ul|ol|pre|div|blockquote|details)\b/i.test(m)) {
         // a list, a code block or a quote is a block of its own: any of them
         // inside a <p> is invalid markup, and the bullets would lose their
         // indentation
@@ -3101,7 +3122,9 @@ PRESENTER_UI_JS = r"""
       el.wall.textContent = two(now.getHours()) + ":" + two(now.getMinutes());
     }
     if (el.elapsed && state && state.startedAt) {
-      el.elapsed.textContent = hms(Math.max(0, Math.round((clockNow() - state.startedAt) / 1000)));
+      el.elapsed.textContent = hms(Math.max(0, state.heldAt
+        ? Math.floor((state.heldAt - state.startedAt) / 1000)
+        : Math.round((clockNow() - state.startedAt) / 1000)));
     }
     paintTimer();
     paintPlan();
@@ -3156,7 +3179,7 @@ PRESENTER_UI_JS = r"""
     var spent = at === arrived.index ? Math.min(own, (Date.now() - arrived.at) / 1000) : 0;
     var need = own - spent + planned(at + 1, cues.length);
     var done = planned(0, at) + spent;
-    var elapsed = Math.max(0, (Date.now() - state.startedAt) / 1000);
+    var elapsed = Math.max(0, ((state.heldAt || Date.now()) - state.startedAt) / 1000);
     var slot = slotSeconds();
     // big: the one thing to read at a glance (spare or over); small: the two
     // numbers it comes from (talk still to give, time still on the clock)

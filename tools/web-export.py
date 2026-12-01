@@ -10,7 +10,7 @@ site (Hugo `static/`, GitHub Pages, any file server).
 
 `--home` writes the home version: the page a person reads while their own coding
 agent does the hands-on parts.  Exercise screens (`do`) print in place like content
-screens, `(Do: ...)` notes never print; every code block and typed line gets a
+screens, `{...}` agent instructions never print; every code block and typed line gets a
 Copy button; with an `agent:` block and `--agent-url` a setup card leads the
 page.  Room screens stay out.  Spec: format-spec-v1.md, "Home page".
 

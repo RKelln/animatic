@@ -71,7 +71,8 @@ cell's label shows the share of screens reached.
   (to leave room for questions, say). It is remembered per deck in this browser, and clearing
   the box goes back to `dur`. With neither, the box reads `none` and the line says
   `no duration set`. A paging key leaves the box.
-- **Time on the clock** is the talk length less the elapsed clock, so press `t` when you start.
+- **Time on the clock** is the talk length less the elapsed clock, which does not advance on the
+  first screen.
 - Once five planned minutes are behind you, and your pace differs from the plan by 10% or
   more, `your pace ≈ 21 min` says what the rest takes at that pace.
 
@@ -325,6 +326,12 @@ its full duration: a preview never runs a timer.
 0:00 and every `[Timer: ...]` in the deck is reset to unstarted, with the current screen's
 timer starting over. The deck owns `startedAt`, so a presenter reload keeps the new zero.
 
+The talk clock does not advance while the first screen is up, so you can wait there for the
+talk to begin. It runs on any other screen, and going back to the first screen pauses it
+without losing the time already counted. Time spent paging ahead during setup is counted:
+press `t` on the first screen to put it back to 0:00, where it stays until you move on.
+Timers are not affected by the pause.
+
 ## Limits, stated plainly
 
 - One publisher, one subscriber: the deck owns the state. The presenter shows
@@ -334,6 +341,12 @@ timer starting over. The deck owns `startedAt`, so a presenter reload keeps the 
 - The presenter does not touch the projection, the capture, or the audio: it
   reads. Nothing about the built deck's determinism changes, and no CSS token was
   added (the layout reuses the stage/document tokens every theme already sets).
+
+## Agent instructions
+
+A `{...}` paragraph (spec: Agent instructions) shows in the notes, here and in the deck's
+`n` panel, as a small closed `agent` chip where it was written. Click it to read the
+instruction; it closes again when the notes are redrawn.
 
 ## NEXT marks
 

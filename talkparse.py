@@ -71,9 +71,9 @@ import yaml
 SHOT_RE = re.compile(r"^\s*<!--\s*shot(?::\s*(.*?))?\s*-->\s*$")
 # `<!-- include: path [live] -->` on its own line splices another file's
 # screens in (spec: Includes).  Only the `live` modifier exists so far.
-# `(Do: ...)`: a stage note that is never spoken or printed; the agent export
-# takes it as the step's exercise instructions (spec: Directions).
-DO_NOTE_RE = re.compile(r"^\s*do\s*:\s*(.*)$", re.IGNORECASE | re.DOTALL)
+# `(Do: ...)` was the old way to write an agent instruction, now `{...}` on its
+# own paragraph.  Recognised only to warn (check 55).
+OLD_DO_NOTE_RE = re.compile(r"^\s*do\s*:", re.IGNORECASE)
 INCLUDE_RE = re.compile(r"^\s*<!--\s*include:\s*(\S+)((?:\s+\S+)*?)\s*-->\s*$")
 INCLUDE_FLAGS = ("live", "do")
 # A bare name (`<!-- include: ai-terms -->`: no `/` and no `.`) is a section in
@@ -589,6 +589,9 @@ class Block:
     # vo only: offsets in `text` where the author wrote `[n]` / `[next]`, the
     # point the presenter presses next.  Speaker notes show them; nothing else does.
     nexts: list = field(default_factory=list)
+    # Agent instructions (`{...}` paragraphs): for the agent export; a collapsed
+    # chip in the speaker notes; nothing else sees them.
+    agent: list = field(default_factory=list)
     # kind "print" only: the blocks written under a `[notes]` line.  Handout
     # only: never on a slide, never spoken, never in cues.
     inner: list = field(default_factory=list)
@@ -672,16 +675,10 @@ class Screen:
         return "room" if self.room_only else "exercise" if self.exercise else "content"
 
     @property
-    def do_notes(self) -> list:
-        """The `(Do: ...)` stage notes on this screen, prefix stripped: the
-        hands-on instruction for the agent export, spoken nowhere."""
-        out = []
-        for b in self.blocks:
-            for st in b.stage:
-                m = DO_NOTE_RE.match(st)
-                if m and m.group(1).strip():
-                    out.append(m.group(1).strip())
-        return out
+    def agent_notes(self) -> list:
+        """The `{...}` agent instructions on this screen: the hands-on
+        instruction for the agent export, spoken nowhere."""
+        return [a for b in self.blocks for a in b.agent]
 
     @property
     def timer_block(self) -> Optional["Block"]:
@@ -1155,6 +1152,7 @@ def _lex_blocks(lines: list, source: str, role_vocab=None, layout_vocab=None,
     comment_buf: Optional[list] = None
     comment_start = 0
     print_ranges: list = []   # (first, last) source lines under a `[notes]` line
+    brace_lines: list = []    # `{...}` written directly under a prose line
 
     def flush_para():
         nonlocal para_buf, cont, para_end
@@ -1386,6 +1384,21 @@ def _lex_blocks(lines: list, source: str, role_vocab=None, layout_vocab=None,
                 skip_to = end
                 continue
 
+        # --- agent instruction -------------------------------------------------
+        # A paragraph that opens with `{` and ends at its matching `}`.  Under
+        # a prose line it is not its own paragraph: it stays prose and warns.
+        brace_under_prose = False
+        if line.lstrip().startswith("{"):
+            end = _brace_end(lines, idx, fenced)
+            if end is not None and not para_buf:
+                text = "\n".join(lines[k].strip() for k in range(idx, end + 1))
+                blocks.append({"kind": "agent", "text": text[1:-1].strip(),
+                               "line": lineno, "line_end": end + 1 + line_offset})
+                cont = None
+                skip_to = end
+                continue
+            brace_under_prose = end is not None
+
         # --- next mark alone on a line: a paragraph break of its own ----------
         if NEXT_TOKEN_RE.fullmatch(line.strip()):
             flush_para()
@@ -1397,11 +1410,17 @@ def _lex_blocks(lines: list, source: str, role_vocab=None, layout_vocab=None,
         cont = None
         if not para_buf:
             para_line = lineno
+        if brace_under_prose:
+            brace_lines.append(lineno)
         para_buf.append(line.strip())
         para_end = lineno
 
     flush_para()
     for b in blocks:
+        under = [n for n in brace_lines
+                 if b["kind"] == "para" and b["line"] <= n <= b["line_end"]]
+        if under:
+            b["brace_under_prose"] = under[0]
         if any(a <= b.get("line", 0) <= z for a, z in print_ranges):
             b["print"] = True
     return blocks
@@ -1424,6 +1443,27 @@ def _direction_end(lines: list, start: int, fenced: set) -> Optional[int]:
                 depth -= 1
                 if depth == 0:
                     return k
+    return None
+
+
+def _brace_end(lines: list, start: int, fenced: set) -> Optional[int]:
+    """Index of the line ending with the `}` that matches the `{` opening
+    `lines[start]`, scanning non-blank lines only.  None if the braces never
+    balance before a blank line, a shot or include comment, a heading or a
+    fence, or if text follows the matching `}` on its line."""
+    depth = 0
+    for k in range(start, len(lines)):
+        line = lines[k].strip()
+        if k > start and (not line or k in fenced or HEADING_RE.match(line)
+                          or line.startswith("<!--")):
+            return None
+        for i, ch in enumerate(line):
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return k if i == len(line) - 1 else None
     return None
 
 
@@ -2126,6 +2166,8 @@ def build_talk(path, source: Optional[str] = None,
 def _stage_only(rb: dict) -> bool:
     """True for a paragraph that is only stage notes: not spoken words, not a
     `(Beat.)` (a deliberate pause) and not a presenter-only timer."""
+    if rb["kind"] == "agent":
+        return True
     if rb["kind"] != "para" or rb.get("print"):
         return False
     text = FOOTNOTE_REF_RE.sub("", rb["text"]).strip()
@@ -2361,6 +2403,19 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                     pending_role = None
                 continue
 
+        if kind == "agent":
+            # `{...}`: an empty vo block, so it holds its place in the notes and
+            # no view or role payload ever takes it for words
+            if cur is None:
+                if _notes_lead_to_shot(raw_blocks, i_rb):
+                    continue
+                new_screen(rb.get("line", 0))
+            cur.blocks.append(
+                Block(kind="vo", line=rb.get("line", 0),
+                      line_end=rb.get("line_end", 0),
+                      agent=[strip_footnote_refs(rb["text"], talk.footnote_ids)]))
+            continue
+
         # --- content blocks ---------------------------------------------------
         # Role payloads (stat / lower / overlay credits / paraphrase) expect a
         # paragraph.  The paragraph is the NEXT PARAGRAPH ON THIS SCREEN, not
@@ -2519,6 +2574,20 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                 cur.blocks.append(qb)
                 continue
             spoken, stage = split_parens(clean)
+            if any(OLD_DO_NOTE_RE.match(st) for st in stage):
+                talk.warnings.append(
+                    f"line {rb.get('line', 0)}: check 55: (Do: ...) is an "
+                    f"ordinary stage note and the agent export ignores it; "
+                    f"write the instruction as {{...}} on its own paragraph "
+                    f"(spec: Agent instructions)")
+            opens = clean.lstrip().startswith("{")
+            if rb.get("brace_under_prose") or (
+                    opens and clean.count("{") > clean.count("}")):
+                talk.warnings.append(
+                    f"line {rb.get('brace_under_prose') or rb.get('line', 0)}: "
+                    f"check 55: this {{...}} is read as spoken text; an agent "
+                    f"instruction needs a blank line before it and a closing "
+                    f"'}}' that ends the paragraph (spec: Agent instructions)")
             np = nested_paren_at(clean)
             if np is not None:
                 # check 23: the strip recognizes one level only — nesting

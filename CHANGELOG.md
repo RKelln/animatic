@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Format change:** an instruction for the agent running a workshop is now a
+  `{...}` paragraph instead of `(Do: ...)`. The speaker notes show it as a closed
+  `agent` chip, so it no longer fills the presenter view; only the agent export
+  uses its text, and cues.json no longer lists it under `stage`. `(Do: ...)` is
+  an ordinary stage note again, and check 55 warns about it.
+- The elapsed clock does not advance on the first screen, so waiting there for
+  the talk to start is not counted. Going back to it pauses the clock; `t` there
+  zeroes it. Timers are not affected.
 - The presenter's slide previews match the slide on stage. A preview used to be
   the slide restyled at a fixed text size inside the presenter window, where the
   theme's window-relative sizes (and its height breakpoints) resolved against

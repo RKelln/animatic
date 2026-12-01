@@ -1194,6 +1194,14 @@
   .notes-panel .next-mark.up { background: var(--doc-accent); color: var(--doc-bg, #fff); box-shadow: none; }
   .notes-panel .next-mark.done { box-shadow: none; }
   .notes-panel p.stage-note { color: var(--doc-muted); font-size: 0.85em; font-style: italic; }
+  /* an agent instruction (`{...}`): a small chip that opens on a click */
+  .agent-note { margin: 0.35em 0; font-size: 0.75em; }
+  .agent-note summary { display: inline-block; cursor: pointer; padding: 0.05em 0.6em;
+    border-radius: 0.3em; opacity: 0.6;
+    border: 1px dashed color-mix(in srgb, currentColor 60%, transparent); }
+  .agent-note summary::after { content: " \25B8"; }
+  .agent-note[open] summary::after { content: " \25BE"; }
+  .agent-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); }
 
   /* the deck's own status line: where a module says something on screen
      when it cannot do what was asked (the presenter window, blocked). Silent

@@ -10,8 +10,8 @@ The file is: a header, the shared core (verbatim, minus its leading HTML
 comment), `## This workshop` (goal, practice person, their own, skills to keep, keep using it), `## Get the
 files` (from the talk's frontmatter `agent:` block), `## How this runs` (with
 `--home-url`) and `## The hands-on parts`.  There is one `### <N>. <heading>`
-section per `do` screen or `(Do: ...)` note, in page order, giving the
-instruction text (Do note, screen text, spoken text) so the agent knows what each
+section per `do` screen or `{...}` note, in page order, giving the
+instruction text (instruction, screen text, spoken text) so the agent knows what each
 prompt the person pastes from the page is for.  Room screens (`live`)
 and sections whose frontmatter says `agent-export: skip` make none.  The content
 is not repeated: the page carries it.

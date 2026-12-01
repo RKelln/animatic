@@ -172,6 +172,7 @@ REGISTER = [
     (52, "a `[timer]` continuation that cannot continue: no timer above it in the file (left as literal text), or `reveal=timer` on a continuation (ignored: its countdown is already the parent's)", WARNING, "enforced: talkparse.py (no parent) + check.py (reveal)"),
     (53, "a screen with both `live` (room only) and `do` (exercise) flags: it is a room screen and the agent export leaves it out; pick one", WARNING, "implemented: check.py"),
     (54, "`layout=link` on a screen with no type-in web address (`> `example.org/page``): there is no address to show or encode, and the screen is laid out as usual", WARNING, "implemented: check.py + render.py"),
+    (55, "an agent instruction that would be missed: an old `(Do: ...)` note, or a `{...}` that is read as spoken text (directly under a prose line, or never closed); write it as `{...}` on its own paragraph", WARNING, "enforced: talkparse.py"),
 ]
 
 DEFERRED = {

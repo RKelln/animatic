@@ -74,9 +74,7 @@
         }
       ],
       "script": "Say the first idea plainly.",
-      "stage": [
-        "Do: Ask the person which folder they are in."
-      ],
+      "stage": null,
       "est_seconds": 2.0
     },
     {

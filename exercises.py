@@ -1,7 +1,7 @@
 """The hands-on parts of a talk, for the agent file (tools/agent-export.py), and
 the `agent-export: skip` rule it shares with the home page (tools/web-export.py --home).
 
-A part is a `do` screen, or one `(Do: ...)` stage note on a content screen.  Room screens (`live`), black screens and `agent-export: skip` sections make none.
+A part is a `do` screen, or one `{...}` agent instruction on a content screen.  Room screens (`live`), black screens and `agent-export: skip` sections make none.
 Spec: docs/format-spec-v1.md, "Home page and agent export".
 """
 from __future__ import annotations
@@ -75,12 +75,12 @@ def screen_body(screen) -> str:
 
 @dataclass
 class Card:
-    """One hands-on part: a `do` screen, or one `(Do: ...)` note on a content screen."""
+    """One hands-on part: a `do` screen, or one `{...}` instruction on a content screen."""
     idx: int                 # the screen's ordinal
     number: int              # N in the agent file's "### N. <heading>", in page order
     kind: str                # "do" | "note"
     heading: str
-    notes: list = field(default_factory=list)   # the Do note text(s)
+    notes: list = field(default_factory=list)   # the agent instruction text(s)
     spoken: str = ""
     screen_text: str = ""    # markdown
     minutes: int | None = None
@@ -90,7 +90,7 @@ class Card:
         return f"{self.number}. {self.heading}"
 
     def instructions(self) -> list:
-        """What the agent needs to know: the Do note(s), screen text, spoken text, timer."""
+        """What the agent needs to know: the instruction(s), screen text, spoken text, timer."""
         body = [f"**Exercise:** {n}" for n in self.notes]
         if self.screen_text:
             body.append(self.screen_text)
@@ -119,9 +119,9 @@ def collect(talk) -> list:
         if s.exercise:
             minutes = (max(1, round(s.timer[0] / 60))
                        if s.timer is not None and s.timer_parent is None else None)
-            cards.append(Card(s.idx, len(cards) + 1, "do", heading, list(s.do_notes), say,
+            cards.append(Card(s.idx, len(cards) + 1, "do", heading, list(s.agent_notes), say,
                               screen_body(s), minutes))
         else:
-            for note in s.do_notes:
+            for note in s.agent_notes:
                 cards.append(Card(s.idx, len(cards) + 1, "note", heading, [note], say))
     return cards

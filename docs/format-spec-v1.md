@@ -520,11 +520,8 @@ handout, the web export, `nav.json` (`document.present: false`, reason
 `use`: `"exercise"` or `"room"`; absent means content. Timing is unchanged:
 exercise and room screens count in the estimate like any other.
 
-The stage note `(Do: ...)` is parallel to `(Demo: ...)`: never spoken, never
-printed in the reading copy, shown in the presenter notes like other stage
-notes. The agent export takes it as a hands-on part, so a
-content screen can carry a hands-on instruction for the person's agent only; the
-home page never prints it.
+A content screen can also carry a hands-on instruction for the person's agent
+only, written `{...}` (see "Agent instructions").
 
 ### Tolerance rules
 
@@ -1188,7 +1185,6 @@ A prefix is an authorial convention, never behaviour:
 | `(Visual: …)` | brief for media generation |
 | `(Beat.)` | timing / pause |
 | `(Demo: …)` | live demo plan, speaker notes only |
-| `(Do: …)` | a hands-on part in the agent export, never on the home page (see "Home page and agent export"); speaker notes only otherwise |
 | `(Flesh out: …)` | unwritten beat, speaker notes only |
 | `(Note: …)` | note-to-self about the argument |
 
@@ -1196,6 +1192,33 @@ Recognising a prefix never changes what happens to the parenthetical — it
 still strips and still travels. The same holds for anything written inside one: a
 `[Timer: 8:00]` token inside a parenthetical is stage-note text and starts nothing
 (see "Timer screens").
+
+### Agent instructions
+
+A paragraph in braces is an instruction to the agent running the workshop:
+`( )` is a note to a person, `[ ]` is something the deck does, `{ }` is for the
+agent.
+
+```
+{This step is optional. Tell them to open a fresh chat and type the question on
+the screen.}
+```
+
+- **Where it goes.** Only the agent export uses it (see "Agent export"). It is
+  never spoken, on a slide, in the handout or reading copy, on the home page or
+  in cues.json, and it adds no time. The speaker notes (the `n` panel and the
+  presenter window) show it where it was written as a closed `agent` chip that
+  opens on a click.
+- **Its own paragraph.** The paragraph opens with `{` and ends with the matching
+  `}`. It runs over consecutive non-blank lines; a blank line, heading, shot
+  comment or fence before the closing `}` means it is not an instruction. Braces
+  inside it must balance. Everything between the outer pair is kept as written:
+  no parentheticals, timers or NEXT marks are read from it.
+- **Elsewhere braces are text.** In a sentence, a list item, inline code or a
+  fence, `{name}` is ordinary text.
+- **Check 55** warns on a `{...}` directly under a prose line or never closed
+  (both are spoken), and on the old `(Do: ...)` form, which is now an ordinary
+  stage note.
 
 ### Receipts
 
@@ -1458,8 +1481,8 @@ page and in its foot. Every web export also gets a fixed **Top** button and a
   `tools/web-video.py --talk <talk.md>` encodes a talk's videos into the cache and
   lists their sizes.
 - `do` screens print in place, rendered like content screens (heading, text,
-  spoken text), so their typed prompts show on the page. `(Do: ...)` notes never
-  print. Room screens (`live`) stay out. Screens from a section whose frontmatter
+  spoken text), so their typed prompts show on the page. `{...}` agent instructions
+  never print. Room screens (`live`) stay out. Screens from a section whose frontmatter
   says `agent-export: skip` are left out of the home page and the agent export
   and still print in the plain reading copy.
 - A `<pre>` (fenced code) or typed-line quote (a quote that is one code
@@ -1501,8 +1524,8 @@ questions about anything on that page; fetch it if you need to."); `## The
 hands-on parts`.
 
 `## The hands-on parts` has one `### <N>. <heading>` section per `do` screen or
-`(Do: ...)` note, in page order (N counts from 1; a heading is the screen's, else
-its movement's), giving the instruction text: each `(Do: ...)` note as
+`{...}` instruction on a content screen, in page order (N counts from 1; a heading is the screen's, else
+its movement's), giving the instruction text: each `{...}` instruction as
 `**Exercise:** ...`, the screen text, the spoken text and, for a timer, `(about N
 minutes in the room)`. The content is not repeated: the home page carries it.
 Room screens and `agent-export: skip` sections make no part. The export refuses,
@@ -1571,7 +1594,7 @@ that is not a list (check 48) · a malformed waypoint directive or `waypoints:` 
 **Warning** — unknown flag · a token matching no construct · flag value out of
 range · unknown theme · possible receipt in parens · a nested `(` inside a
 parenthetical · an attribution-shaped paragraph with no preceding quote ·
-media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53) · `layout=link` with no type-in web address on the screen (check 54).
+media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53) · `layout=link` with no type-in web address on the screen (check 54) · an agent instruction that would be missed (check 55).
 
 **Info** — `kb` on video · deck slug shadowing a library entry.
 

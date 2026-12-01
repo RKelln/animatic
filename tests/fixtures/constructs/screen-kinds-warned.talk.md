@@ -24,7 +24,9 @@ Welcome to the throwaway workshop.
 <!-- shot -->
 ### First idea
 
-Say the first idea plainly. (Do: Ask the person which folder they are in.)
+Say the first idea plainly.
+
+{Ask the person which folder they are in.}
 
 <!-- shot -->
 ### Second idea

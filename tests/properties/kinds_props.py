@@ -7,16 +7,16 @@ tests/fixtures/constructs/screen-kinds*.talk.md.
   `live_only` for both non-content kinds; the nav map says why a screen is not
   in the document view;
 - the present view keeps every screen; the document view, the web export and
-  the handout source leave out the exercise and room screens, and a `(Do: ...)`
+  the handout source leave out the exercise and room screens, and a `{...}`
   note appears in no reading copy, but is in the presenter notes;
 - tools/agent-export.py: the header, the core verbatim (leading comment
   stripped), the frontmatter fields, `## How this runs` from `--home-url`, and
-  `## The hands-on parts`: one `### <N>. <heading>` per `do` screen or `(Do: ...)`
-  note in page order (Do note, screen text, spoken text, timer length); no
+  `## The hands-on parts`: one `### <N>. <heading>` per `do` screen or `{...}`
+  note in page order (instruction, screen text, spoken text, timer length); no
   content steps; room screens absent; it warns on a missing `agent:` block, and
   refuses a local path unless `web-allow:` clears it;
 - tools/web-export.py --home: `do` screens print in place like content screens
-  (their typed prompts get Copy buttons), `(Do: ...)` notes never print, every
+  (their typed prompts get Copy buttons), `{...}` notes never print, every
   code block and typed line has a Copy button, the setup card comes from
   `--agent-url` / `--coding-agent-url`, room screens and `agent-export: skip`
   sections are out, and the plain reading copy is untouched.
@@ -79,6 +79,26 @@ def check(errors: list) -> None:
         if labels != ["1. One", "Break", "2. Try it", "3. Two"]:
             err(errors, f"kinds: section labels {labels}")
 
+        # `{...}`: its own paragraph only; braces elsewhere stay spoken text
+        br = tmp / "braces.md"
+        br.write_text(
+            '---\ntitle: "Braces"\n---\n<!-- shot -->\n### A\nHello {name}.\n\n{name} is a '
+            'placeholder.\n\n{Use {a} (and [Timer: 5m]).\nThen stop.}\n\n```\n{fenced}\n```\n',
+            encoding="utf-8")
+        tr = talkparse.build_talk(br)
+        s0 = tr.screens[0]
+        if s0.agent_notes != ["Use {a} (and [Timer: 5m]).\nThen stop."] or s0.timer is not None \
+                or [b.text for b in s0.blocks if b.kind == "vo" and b.text] != [
+                    "Hello {name}.", "{name} is a placeholder."] \
+                or any("check 55" in w for w in tr.warnings):
+            err(errors, f"kinds: braces {s0.agent_notes} {tr.warnings}")
+        for body in ("Said.\n{Do it.}", "{Never closed.", "Said. (Do: old form.)"):
+            br.write_text('---\ntitle: "B"\n---\n<!-- shot -->\n### A\n' + body + "\n",
+                          encoding="utf-8")
+            tr = talkparse.build_talk(br)
+            if tr.screens[0].agent_notes or sum("check 55" in w for w in tr.warnings) != 1:
+                err(errors, f"kinds: no single check 55 for {body!r}: {tr.warnings}")
+
         # both flags: a room screen, one check-53 warning
         both = tmp / "both.md"
         shutil.copy(FIX / "screen-kinds-warned.talk.md", both)
@@ -107,10 +127,11 @@ def check(errors: list) -> None:
 
         present = (out / "present" / "index.html").read_text()
         doc = (out / "document" / "index.html").read_text()
-        for needle in ("Try it", "Room only", "Ask the person which folder"):
+        for needle in ("Try it", "Room only", "Ask the person which folder",
+                       '<details class="agent-note">'):
             if needle not in present:
                 err(errors, f"kinds: present view lacks {needle!r}")
-        for needle in ("Try it", "Room only", "Ask the person", "Do:", "write one line"):
+        for needle in ("Try it", "Room only", "Ask the person", '<details class="agent-note"', "write one line"):
             if needle in doc:
                 err(errors, f"kinds: document view carries {needle!r}")
         for needle in ("First idea", "Third idea"):
@@ -224,7 +245,7 @@ def check(errors: list) -> None:
             if needle not in body:
                 err(errors, f"kinds: agent export lacks {needle!r}")
         for needle in ("Say the second idea.", "Say the third idea.", "Room only",
-                       "Ask the room", "(Do:", "[Timer", "<!--", "shot:", "Reading copy:"):
+                       "Ask the room", "{Ask", "[Timer", "<!--", "shot:", "Reading copy:"):
             if needle in txt:
                 err(errors, f"kinds: agent export carries {needle!r}")
 
@@ -260,9 +281,9 @@ def check(errors: list) -> None:
         # export, and its movement heading does not name the talk's next screen
         (tmp / "intro.section.md").write_text(
             "---\nagent-export: skip\n---\n\n## Intro Person\n<!-- shot -->\n### About me\n\n"
-            "Intro spoken line. (Do: Intro do note.)\n")
+            "Intro spoken line. \n\n{Intro do note.}\n")
         (tmp / "kept.section.md").write_text(
-            "---\n---\n\n<!-- shot -->\n### Kept\n\nKept section line. (Do: Kept do note.)\n")
+            "---\n---\n\n<!-- shot -->\n### Kept\n\nKept section line. \n\n{Kept do note.}\n")
         src = (FIX / "screen-kinds.talk.md").read_text()
         head, body = src.split("\n---\n", 1)
         body = body.replace("# Opening\n\nWelcome to the throwaway workshop.\n",
@@ -326,7 +347,7 @@ def _home(errors: list, tmp: Path, talk_md: Path, core: Path, agent_txt: str) ->
     # one setup card, and no exercise cards
     if page.count('<aside class="ex-card"') != 1:
         err(errors, "kinds: home page has exercise cards")
-    for needle in ("Exercise 1", "Paste this to your agent", "Run it on Dana", "(Do:", "Ask the person which folder"):
+    for needle in ("Exercise 1", "Paste this to your agent", "Run it on Dana", "{Run", "Ask the person which folder"):
         if needle in page:
             err(errors, f"kinds: home page carries {needle!r}")
     want_setup = (f"Read {AGENT_URL} and set up this workshop with me. Ask me before you download, "
