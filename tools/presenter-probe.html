@@ -185,7 +185,7 @@ function measure(win, screen, next, count, liveState) {
     const n = pane.querySelector(".presenter-notes");
     return {
       fontPx: +parseFloat(win.getComputedStyle(n).fontSize).toFixed(1),
-      twoCol: n.classList.contains("two-col"),
+      twoCol: n.parentNode.classList.contains("two-col"),
       h: Math.round(n.getBoundingClientRect().height)
     };
   };

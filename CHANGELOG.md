@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In the presenter window, when long notes flow into two columns the current
+  slide preview takes its place in one of them instead of spanning both: first,
+  or last with the notes above the image (`f`).
 - A bare `https://…` address and `<https://…>` are links everywhere text takes
   inline markdown, as `[text](url)` already was; on a `layout=link` screen either
   can be the address. An address with parentheses of its own keeps them.

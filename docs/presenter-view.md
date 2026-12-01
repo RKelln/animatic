@@ -221,9 +221,13 @@ than a set of fixed boxes:
 3. **The preview gives up its space first.** It starts at a third of the
    viewport, shrinks as the notes need room, stops at a 12vh thumbnail, and next
    -up's preview is capped to whatever the current one actually ended up at, so
-   the secondary screen can never read bigger than the primary one.
+   the secondary screen can never read bigger than the primary one. In two
+   columns the preview stops spanning them and sits inside one, as wide as the
+   column (shrinking, down to the same 12vh, until the text fits): at the top of the first, or,
+   with the notes above the image (`f`), at the end of the text.
 4. **Scrolling is the last resort.** The fit ladder in `fitNotes()` runs on
-   every arrival: natural flow, then the current notes in two columns, then
+   every arrival: natural flow, then the current preview and notes in two
+   columns, then
    `solo` — the current pane takes the whole window and next-up steps aside. Only
    a screen whose notes defeat all three scrolls, and the probe reports the
    pixels when one does.

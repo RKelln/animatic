@@ -3384,7 +3384,8 @@ PRESENTER_UI_JS = r"""
     // exists, so a scroll mid-sentence is the LAST resort, not the default.
     // Measured on the deck's own worst screen (3300 chars of notes):
     //   rung 0 natural flow        - fits a median screen
-    //   rung 1 two columns         - fits the worst screen at 1080p, not at 800
+    //   rung 1 two columns         - fits the worst screen at 1080p, not at 800;
+    //                                the preview takes its place in a column
     //   rung 2 solo                - the current pane takes the whole width and
     //                                next-up steps aside (the presenter still
     //                                has cue id, movement and position in the
@@ -3397,13 +3398,45 @@ PRESENTER_UI_JS = r"""
     if (!pane || !panes) return;
     var notes = pane.querySelector(".presenter-notes");
     if (!notes) return;
+    var flow = notes.parentNode;
+    orderFlow(flow, notes);
     panes.classList.remove("solo");
-    notes.classList.remove("two-col");
-    if (pane.scrollHeight <= pane.clientHeight + 2) { tieNextPreview(panes); return; }   // rung 0 holds
-    notes.classList.add("two-col");
-    if (pane.scrollHeight <= pane.clientHeight + 2) { tieNextPreview(panes); return; }   // rung 1 holds
-    if (!listOn()) panes.classList.add("solo");               // rung 2 (a list
-                                                              // asked for stays)
+    flow.classList.remove("two-col");
+    function fits() { return pane.scrollHeight <= pane.clientHeight + 2; }
+    if (fits()) { tieNextPreview(panes); return; }            // rung 0 holds
+    flow.classList.add("two-col");
+    // the preview still gives up space first: the largest of these heights (in
+    // vh, down to the one-column minimum) at which the text fits
+    function shrinkToFit() {
+      return [34, 28, 23, 18, 15, 12].some(function (h) {
+        flow.style.setProperty("--flow-preview-h", h + "vh");
+        return fits();
+      });
+    }
+    if (shrinkToFit()) { tieNextPreview(panes); return; }     // rung 1 holds
+    if (!listOn()) {                                          // rung 2 (a list
+      panes.classList.add("solo");                            // asked for stays)
+      shrinkToFit();                          // wider columns: from full size again
+    }
+  }
+
+  // In two columns the preview is part of the text flow, and columns ignore the
+  // CSS `order` that swaps notes and image (key f): put the document in the
+  // order shown, image first (top of the first column) or last (end of the
+  // second). The notes and live control move, never the preview: moving a frame
+  // reloads it.
+  function orderFlow(flow, notes) {
+    var pv = flow.querySelector(".preview"), live = flow.querySelector(".presenter-live");
+    if (!pv || !live) return;
+    if (document.body.classList.contains("notes-top")) {
+      if (notes.nextElementSibling !== live || live.nextElementSibling !== pv) {
+        flow.insertBefore(notes, pv);
+        flow.insertBefore(live, pv);
+      }
+    } else if (pv.nextElementSibling !== live || live.nextElementSibling !== notes) {
+      flow.appendChild(live);
+      flow.appendChild(notes);
+    }
   }
 
   // The current screen's preview is the one that gives up space, so next-up's
@@ -4710,9 +4743,11 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 </span>
 </div>
 <p class="presenter-title" id="presenter-title"></p>
+<div class="presenter-flow">
 <div class="preview" id="presenter-preview"></div>
 <div class="presenter-live" id="presenter-live"></div>
 <div class="presenter-notes" id="presenter-notes"></div>
+</div>
 </section>
 <section class="presenter-pane presenter-pane-next">
 <div class="presenter-pane-head">

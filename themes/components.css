@@ -1503,10 +1503,23 @@
      flow into two columns rather than scrolling. Reading order goes down the
      first column then down the second, so this is for a screen the presenter
      glances at, not one they read aloud line by line. */
-  .presenter-pane-current .presenter-notes.two-col {
+  /* the wrapper of the current preview, live control and notes is not a box of
+     its own (all three stay flex items of the pane) until it becomes the two
+     columns, with the preview inside one of them */
+  .presenter-flow { display: contents; }
+  .presenter-flow.two-col {
+    display: block; flex: 0 0 auto;
     column-count: 2; column-gap: 1.8rem;
     column-rule: 1px solid color-mix(in srgb, var(--stage-ink) 12%, transparent);
   }
+  /* as wide as its column, up to the height fitNotes settles on */
+  .presenter-flow.two-col .preview {
+    width: min(100%, calc(var(--flow-preview-h, 34vh) * var(--deck-ratio, 1.7778)));
+    min-height: 0; max-height: none; margin: 0 auto 0.5rem;
+    break-inside: avoid;
+  }
+  .presenter-flow.two-col .presenter-live { break-inside: avoid; margin-bottom: 0.5rem; }
+  .presenter-flow.two-col .presenter-notes > :first-child { margin-top: 0; }
   /* rung 2 of the fit ladder: a screen whose notes will not fit even in two
      columns takes the whole window and next-up steps aside. Rare by design —
      it takes a screen with about 3000+ characters of notes to get here. */

@@ -486,6 +486,35 @@ POPUP_DRIVER = r"""
 
       var bad = types().filter(function (t) { return ["animatic-restart-clock", "animatic-timer", "animatic-reload-media"].indexOf(t) >= 0; });
       ok("no clock, timer or reload message was sent in the whole run", bad.length === 0, bad.join(","));
+
+      // --- long notes: two columns, with the preview inside one of them ---
+      (function () {
+        var vo = [];
+        for (var i = 0; i < 60; i++) vo.push("Spoken paragraph " + i + " that runs on for long enough to wrap onto a second line.");
+        var s = {type: "animatic-state", index: 0, count: 8, startedAt: Date.now(), deckW: 1280, deckH: 720,
+                 preview: "", nextPreview: "", notes: {vo: vo}, nextNotes: {vo: []}};
+        var pane = D.querySelector(".presenter-pane-current"), flow = pane.querySelector(".presenter-flow");
+        function box(sel) { return pane.querySelector(sel).getBoundingClientRect(); }
+        P.presenter.apply(s);
+        var pv = box(".preview"), notes = box(".presenter-notes"), whole = flow.getBoundingClientRect();
+        ok("long notes flow into two columns", flow.classList.contains("two-col"), flow.className);
+        ok("the preview sits at the top of the first column", pv.right < whole.left + whole.width / 2 + 1 &&
+           Math.abs(pv.top - whole.top) < 2, JSON.stringify([pv.left, pv.right, pv.top, whole.left, whole.width, whole.top]));
+        pkey("f", D.body);
+        pv = box(".preview"); whole = flow.getBoundingClientRect();
+        var last = pane.querySelector(".presenter-notes").lastElementChild.getBoundingClientRect();
+        ok("with the notes on top it ends the second column", pv.left > whole.left + whole.width / 2 - 1 &&
+           pv.top >= last.bottom - 1, JSON.stringify([pv.left, pv.top, last.bottom, whole.left, whole.width]));
+        ok("the preview shrinks to its minimum before the notes scroll",
+           Math.abs(pv.height - 0.12 * P.innerHeight) < 3, pv.height + " of " + P.innerHeight);
+        pkey("f", D.body);
+        ok("and swaps back", box(".preview").left < whole.left + whole.width / 2);
+        s.notes = {vo: ["Short."]};
+        P.presenter.apply(s);
+        pv = box(".preview"); notes = box(".presenter-notes");
+        ok("short notes are one column under the preview", !flow.classList.contains("two-col") && notes.top >= pv.bottom - 1,
+           flow.className + " " + notes.top + "/" + pv.bottom);
+      })();
     } catch (e) { log.push({label: "driver error", ok: false, detail: String(e && e.stack || e)}); }
     finish();
   })();
