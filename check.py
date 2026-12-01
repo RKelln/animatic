@@ -171,7 +171,7 @@ REGISTER = [
     (51, "shared media with no credit: a file from `_media/` has no library entry or one with no `credit:`, so the handout credits nobody", WARNING, "implemented: check.py"),
     (52, "a `[timer]` continuation that cannot continue: no timer above it in the file (left as literal text), or `reveal=timer` on a continuation (ignored: its countdown is already the parent's)", WARNING, "enforced: talkparse.py (no parent) + check.py (reveal)"),
     (53, "a screen with both `live` (room only) and `do` (exercise) flags: it is a room screen and the agent export leaves it out; pick one", WARNING, "implemented: check.py"),
-    (54, "`layout=link` on a screen with no markdown link on its own paragraph: there is no address to show or encode, and the screen is laid out as usual", WARNING, "implemented: check.py + render.py"),
+    (54, "`layout=link` on a screen with no link on its own paragraph or quote: there is no address to show or encode, and the screen is laid out as usual", WARNING, "implemented: check.py + render.py"),
     (55, "an agent instruction that would be missed: an old `(Do: ...)` note, or a `{...}` that is read as spoken text (directly under a prose line, or never closed); write it as `{...}` on its own paragraph", WARNING, "enforced: talkparse.py"),
 ]
 
@@ -1036,13 +1036,13 @@ def check_53_live_and_do(talk, resolver, report: Report) -> None:
 
 
 def check_54_link_without_address(talk, resolver, report: Report) -> None:
-    """`layout=link` shows the screen's markdown link and its QR code; with
-    no such line it has nothing to show (the build says so too)."""
+    """`layout=link` shows the screen's link and its QR code; with no such
+    line it has nothing to show (the build says so too)."""
     for s in talk.screens:
         if s.shots and s.shots[0].flags.get("layout") == "link" \
                 and render.link_url_block(s) is None:
             report.add(54, WARNING,
-                       "`layout=link` needs a markdown link on its own paragraph "
+                       "`layout=link` needs a link on its own paragraph "
                        "([example.org/page](https://example.org/page)); laid out as usual "
                        "(spec: Flags and layout, `layout=link`)",
                        line=s.shots[0].line, screen=s.idx)

@@ -24,6 +24,7 @@ from pathlib import Path
 import build as build_mod
 import check as check_mod
 import qr
+import render
 import talkparse
 
 PINNED = ("https://example.org/w05/", "a65852a6808f683d")
@@ -116,6 +117,32 @@ def check(errors: list) -> None:
         third = re.search(r'<section id="link-props-003" class="([^"]*)"', page)
         if not third or " link" not in f" {third.group(1)}":
             errors.append("link: `layout=url` is not taken as `layout=link`")
+        forms = tmp / "forms.md"
+        written = ["[Docs](https://example.org/a)", "<https://example.org/b>",
+                   "https://example.org/c?x=1&y=2", "[Mail](mailto:a@example.org)",
+                   "> `example.org/d`", "> [E](https://example.org/e)", "> https://example.org/f",
+                   "> <https://example.org/g>"]
+        refused = ["example.org/h", "www.example.org/i", "[example.org/j]",
+                   "See https://example.org/k", "https://example.org/l.", "- https://example.org/m"]
+        forms.write_text("---\ntitle: F\n---\n" + "".join(
+            f"\n<!-- shot: layout=link -->\n{w}\n" for w in written + refused))
+        for w, s in zip(written + refused, talkparse.build_talk(forms).screens):
+            if (render.link_url_block(s) is not None) != (w in written):
+                errors.append(f"link: {w!r} taken as a link screen: {w not in written}")
+        for text, want in (
+                ("see https://example.org/a_(b).", '>https://example.org/a_(b)</a>.'),
+                ("(at <https://example.org/c>)", '>https://example.org/c</a>)'),
+                ("**https://example.org/d**", '<strong><a '),
+                ('"https://example.org/e?a=1&b=2", ok', '>https://example.org/e?a=1&amp;b=2</a>&quot;'),
+                ("[https://example.org/f](https://example.org/g)", 'href="https://example.org/g">https://example.org/f</a>')):
+            got = talkparse.inline_md(text)
+            if want not in got or got.count("<a ") != 1:
+                errors.append(f"link: {text!r} rendered {got!r}")
+        if "<a " in talkparse.inline_md("`https://example.org/h`"):
+            errors.append("link: an address in a code span became a link")
+        said = talkparse.split_parens("Read https://example.org/a_(b) now (aside https://example.org/c)")
+        if said != ("Read https://example.org/a_(b) now", ["aside https://example.org/c"]):
+            errors.append(f"link: parentheses around or in an address: {said}")
         bare = talkparse.build_talk(talk).screens[3]
         got = [(b.link, b.text) for b in bare.blocks]
         if got != [(True, "[https://example.org/wiki/A_(b)](https://example.org/wiki/A_%28b%29)"),
@@ -123,9 +150,17 @@ def check(errors: list) -> None:
             errors.append(f"link: a bare address is not taken as the screen's link: {got}")
         if '<p class="link-url">example.org/<wbr>wiki/<wbr>A_(b)</p>' not in page:
             errors.append("link: a bare address is not shown without https://")
+        quoted = tmp / "quoted.md"
+        quoted.write_text("---\ntitle: Q\nslug: q\n---\n\n<!-- shot: layout=link -->\n> `example.org/a/b`\n")
+        with redirect_stdout(io.StringIO()):
+            build_mod.main([str(quoted), "--out", str(tmp / "q")])
+        qpage = (tmp / "q" / "present" / "index.html").read_text().split('<aside class="notes">')[0]
+        if '<blockquote class="type-in"><p><code>example.org/<wbr>a/<wbr>b</code></p>' not in qpage \
+                or '<svg class="qr"' not in qpage:
+            errors.append("link: a quoted address does not keep the type-in box beside its QR code")
         if not second or " link" in f" {second.group(1)}":
             errors.append("link: a screen with no address took the link layout")
-        if "layout=link needs a markdown link" not in out.getvalue():
+        if "layout=link needs a link" not in out.getvalue():
             errors.append("link: the build did not warn about the screen with no address")
         res = check_mod.check_file(talk, strict=False, cues_path=None)
         if [f.check for f in res.findings if f.check == 54] != [54]:

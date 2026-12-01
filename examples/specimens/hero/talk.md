@@ -397,3 +397,31 @@ The question is who gets to change the rules.
 
 <!-- shot: fit=hero layout=link -->
 [example.org/no-title](https://example.org/no-title)
+
+<!-- shot: fit=hero layout=link -->
+### Quoted, to type
+
+> `example.org/talks/specimen`
+
+<!-- shot: river fit=hero layout=link dim=0.55 text=light -->
+### Quoted bare address
+
+> https://example.org/workshops/2026/specimen-deck/handout-and-exercises?from=slides
+
+<!-- shot: fit=hero -->
+### Links in text
+
+Every form: [a worded link](https://example.org/worded), <https://example.org/angled> and https://example.org/bare. Parentheses stay: https://example.org/wiki/Name_(note), and a sentence's full stop does not: https://example.org/end.
+
+Not links: www.example.org, example.org/plain and `https://example.org/in-code`.
+
+<!-- shot: fit=hero -->
+### Links on the slide
+
+- [A worded link](https://example.org/list-worded)
+- https://example.org/list-bare
+- <https://example.org/workshops/2026/specimen-deck/a-very-long-address-that-has-to-wrap?from=handout&section=links>
+
+> https://example.org/quoted
+
+> `example.org/typed`

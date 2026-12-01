@@ -49,6 +49,8 @@ LI_RE = re.compile(r"<li(?: [^>]*)?>(.*?)</li>")
 def _scan_links(text: str) -> list:
     """Every external-scheme reference a browser would follow."""
     hits = []
+    # an author's own link is followed by a reader, never loaded by the page
+    text = re.sub(r'<a class="md-link" href="[^"]*">', "<a>", text)
     for m in re.finditer(r'(?:src|href)\s*=\s*"([^"]+)"', text):
         u = m.group(1)
         if "://" in u:
@@ -426,6 +428,10 @@ def check(fx, errors: list) -> None:
                         "order")
         labels = {m["index"]: m["label"] for m in cues["movements"]}
         for row, cue in zip(rows, cues["cues"]):
+            slug = next((s["slug"] for s in cue["shots"] if s.get("slug")), None)
+            if row.get("slug") != slug:
+                err(errors, f"presenter {row.get('id')}: slug "
+                            f"{row.get('slug')!r} != the screen's shot slug {slug!r}")
             if row.get("ordinal") != cue["ordinal"]:
                 err(errors, f"presenter {row.get('id')}: ordinal "
                             f"{row.get('ordinal')} != cues {cue['ordinal']}")

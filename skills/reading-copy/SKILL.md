@@ -49,9 +49,14 @@ style file (`STYLE_WORKSHOP.md` or `STYLE_LECTURE.md`) before touching a sentenc
   - move the room-only line into a stage note `( ... )`. It is never spoken and never printed, and in the
     presenter notes it stays where it was written, right after that paragraph's words. This is the tool for
     room-only text inside a slide that otherwise reads as prose: a hand-count line, "scan the code and try it".
-    A stage note holds one paragraph; a parenthetical does not nest and must close (check 46);
+    A stage note holds one paragraph (over several lines it keeps them, and its lists); a parenthetical does
+    not nest and must close (check 46);
   - leave it, if it reads fine on a page.
   If the whole screen is room business, `live` the slide instead.
+- **Agent instructions.** A `{...}` paragraph is for the agent running a workshop: it never prints. Check 55
+  means one would be missed or read aloud (an old `(Do: ...)`, no blank line before it, never closed).
+- **Links.** `[text](url)`, `<https://…>` and a bare `https://…` are clickable on the page; `www.…` and bare
+  domains are not. Paper shows only a link's text, so where a reader has to type the address, make it the text.
 - **Sources.** The page prints a Sources list only from `cites:`. If the audit says it has none, write `cites:`
   in the frontmatter, one public citation per cited id: author, title, outlet, date, URL or DOI. Take them from
   the `sources:` receipt and drop the working notes ("read on", "verify", "pasted by", repo paths, "not

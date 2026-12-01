@@ -511,6 +511,15 @@
     max-width: 52vw; text-align: left;
   }
   .animatic-slide.link .link-text > .slide-title { margin-bottom: 0.3em; }
+  /* a quoted address stays in the text column, breaking rather than running
+     under the code */
+  .animatic-slide.link .link-text > .quote-block { max-width: 100%; margin-inline: 0; }
+  .animatic-slide.link .link-text > .quote-block blockquote {
+    max-width: 100%; overflow-wrap: anywhere; text-wrap: wrap;
+  }
+  .animatic-slide.link .link-text > .quote-block blockquote :is(p, code) {
+    white-space: normal; overflow-wrap: anywhere; text-wrap: wrap;
+  }
   .link-url {
     margin: 0; font-family: var(--font-mono, monospace); font-size: 1.45em;
     line-height: 1.3; color: var(--stage-ink); overflow-wrap: break-word;

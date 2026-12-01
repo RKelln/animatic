@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- **Format change:** a `layout=link` screen's address is a markdown link on its
-  own paragraph, under an optional title, in place of a type-in quote. The slide
-  shows the link's text beside the QR code. A bare
-  `https://…` line works too, and `layout=url` is an alias.
+- A bare `https://…` address and `<https://…>` are links everywhere text takes
+  inline markdown, as `[text](url)` already was; on a `layout=link` screen either
+  can be the address. An address with parentheses of its own keeps them.
+- A `layout=link` screen's address can be a link on its own paragraph, under an
+  optional title: `[text](url)`, `<https://…>` or a bare `https://…`. Quoted
+  (`> …`, or the type-in `` > `address` ``) it keeps the quote's look. `layout=url` is an alias.
 - The presenter window names an untitled screen by its shot's slug, before its
   first line of text or a label such as "media screen".
 - The presenter window shows stage notes where they are written, between the

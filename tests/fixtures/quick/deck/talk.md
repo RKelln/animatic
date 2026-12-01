@@ -18,6 +18,12 @@ sources:
 
 The talk opens here.
 
+(pause here)
+
+{help them settle}
+
+Then it goes on.
+
 <!-- shot: reveal=list -->
 ### Three things
 

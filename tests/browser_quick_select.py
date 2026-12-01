@@ -300,6 +300,29 @@ POPUP_DRIVER = r"""
          q("presenter-ordinal").textContent + "/" + q("presenter-count").textContent);
       ok("the search starts closed", q("quick").hidden === true);
 
+      // --- the notes keep their order; an agent instruction is a closed chip ---
+      var kinds = Array.prototype.map.call(D.querySelector(".presenter-notes").children, function (e) {
+        return e.classList.contains("stage-note") ? "stage" : e.querySelector("details.agent-note") ? "agent" : "said"; });
+      ok("stage notes and the agent chip stand where they were written",
+         kinds.join(" ") === "said stage agent said", kinds.join(" "));
+      var chip = D.querySelector(".presenter-notes details.agent-note");
+      ok("the agent chip starts closed", !!chip && !chip.open);
+
+      // --- the talk clock stands still on the first screen ---
+      function clock() { return q("presenter-elapsed").textContent; }
+      await wait(1300);
+      ok("elapsed does not advance on the first screen", clock() === "0:00", clock());
+      key("ArrowRight");
+      await wait(1600);
+      var ran = clock();
+      ok("it runs once the talk moves on", ran !== "0:00", ran);
+      key("ArrowLeft");
+      await wait(300);
+      var held = clock();
+      await wait(1300);
+      ok("back on the first screen it pauses without losing time", held !== "0:00" && clock() === held, held + " / " + clock());
+      sent.length = 0;
+
       // --- open, empty query = the menu ---
       pkey("/", D.body);
       await wait(150);

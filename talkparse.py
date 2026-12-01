@@ -104,7 +104,6 @@ CONTINUE_WORDS = ("continue", "cont")
 # Layout vocabulary (Tier B, config-driven via layouts.yaml).
 LAYOUTS = ("piece", "duo", "titled", "split", "cols", "link")
 LAYOUT_ALIASES = {"url": "link"}   # `layout=url` is `layout=link`
-BARE_URL_RE = re.compile(r"https?://\S+")   # a `layout=link` address on its own
 # Known flags (spec: The shot directive Tier B table — per-shot flags; role/layout now config flags).
 KNOWN_FLAGS = ("kb", "dim", "fit", "text", "advance", "playback", "sound", "silent",
                "under", "blur", "anchor", "still", "reveal", "live", "do", "waypoint", "bg",
@@ -846,7 +845,10 @@ def split_parens(text: str) -> tuple[str, list]:
     return unmask(spoken), [unmask(s) for s in stage if s]
 
 
-_LINK_TARGET_RE = re.compile(r"\]\(((?:https?://|mailto:)[^)\s]+)\)")
+# a link target, or a bare address holding a pair of parentheses of its own
+_LINK_TARGET_RE = re.compile(
+    r"\]\((?:https?://|mailto:)[^)\s]+\)"
+    r"|https?://[^\s()<>]*(?:\([^\s()<>]*\)[^\s()<>]*)+")
 
 
 def _mask_link_targets(text: str):
@@ -928,7 +930,17 @@ def strip_footnote_refs(text: str, collected: list, marks: Optional[list] = None
 # `[timer:..]`, `[notes]` and `[n]` never match.  The slide shows the text as
 # plain words; the document view, handout and web export make it a link.
 _LINK = r"\[[^\]\n^][^\]\n]*\]\((?:https?://|mailto:)[^)\s]+\)"
-_INLINE_TOK = re.compile(r"(" + _LINK + r"|\*\*.+?\*\*|`[^`]+`|\*[^*\s][^*]*\*)")
+# `<https://…>` and a bare `https://…` link to themselves.  Matched in escaped
+# text: a bare address stops at space, a bracket, a quote, `*`, a backtick or a
+# citation mark, keeps parentheses only in pairs, and leaves final punctuation.
+_URL_CHAR = r"(?:&amp;|[^\s()<>\[\]`*&\ue000\ue001])"
+_URL = (r"https?://(?:" + _URL_CHAR + r"|\(" + _URL_CHAR + r"*\))*"
+        r"(?<![.,:!?'_~])(?<![^p];)")
+_AUTOLINK = (r"&lt;https?://(?:(?!&gt;|&lt;)[^\s])+&gt;"
+             r"|(?<![\w/])" + _URL)
+_AUTOLINK_RE = re.compile(_AUTOLINK)
+_INLINE_TOK = re.compile(r"(" + _LINK + r"|\*\*.+?\*\*|`[^`]+`|" + _AUTOLINK
+                         + r"|\*[^*\s][^*]*\*)")
 _LINK_RE = re.compile(r"\[([^\]\n^][^\]\n]*)\]\(((?:https?://|mailto:)[^)\s]+)\)")
 
 
@@ -947,14 +959,27 @@ def inline_md(text: str) -> str:
     return _inline_html(html_escape(text))
 
 
+def _anchor(href: str, inner: str) -> str:
+    return '<a class="md-link" href="%s">%s</a>' % (href, inner)
+
+
+def _autolink(tok: str) -> str:
+    url = tok[4:-4] if tok.startswith("&lt;") else tok
+    return _anchor(url, url)
+
+
 def link_md(text: str) -> str:
-    """Escape, and make `[text](url)` links only: for caption-like lines that
-    take no other markup (a lower third, a credits line, a figure caption)."""
-    return _LINK_RE.sub(lambda m: '<a class="md-link" href="%s">%s</a>' % (m.group(2), m.group(1)),
-                        html_escape(text))
+    """Escape, and make links only (`[text](url)`, `<url>`, a bare address): for
+    caption-like lines that take no other markup (a lower third, a credits line,
+    a figure caption)."""
+    def one(m):
+        lm = _LINK_RE.fullmatch(m.group(0))
+        return _anchor(lm.group(2), lm.group(1)) if lm else _autolink(m.group(0))
+    return re.sub(_LINK + "|" + _AUTOLINK, one, html_escape(text))
 
 
-def _inline_html(esc: str) -> str:
+def _inline_html(esc: str, links: bool = True) -> str:
+    """`links` is False inside a link's text, where nothing may link again."""
     parts = []
     pos = 0
     for m in _INLINE_TOK.finditer(esc):
@@ -962,13 +987,17 @@ def _inline_html(esc: str) -> str:
         tok = m.group(0)
         lm = _LINK_RE.fullmatch(tok) if tok.startswith("[") else None
         if lm:
-            parts.append('<a class="md-link" href="%s">%s</a>' % (lm.group(2), _inline_html(lm.group(1))))
+            parts.append(_anchor(lm.group(2), _inline_html(lm.group(1), False)))
         elif tok.startswith("**") and tok.endswith("**"):
-            parts.append("<strong>%s</strong>" % tok[2:-2])
+            parts.append("<strong>%s</strong>" % _inline_html(tok[2:-2], links)
+                         if _AUTOLINK_RE.search(tok) else "<strong>%s</strong>" % tok[2:-2])
         elif tok.startswith("`") and tok.endswith("`"):
             parts.append("<code>%s</code>" % tok[1:-1])
+        elif _AUTOLINK_RE.fullmatch(tok):
+            parts.append(_autolink(tok) if links else tok)
         elif tok.startswith("*") and len(tok) > 2 and tok.endswith("*"):
-            parts.append("<em>%s</em>" % tok[1:-1])
+            parts.append("<em>%s</em>" % (_inline_html(tok[1:-1], links)
+                         if _AUTOLINK_RE.search(tok) else tok[1:-1]))
         else:
             parts.append(tok)
         pos = m.end()
@@ -976,9 +1005,23 @@ def _inline_html(esc: str) -> str:
     return "".join(parts)
 
 
+def sole_link(text: str) -> Optional[tuple]:
+    """(label, address) when `text` is one link and nothing else, in any form
+    the views make a link: `[text](url)`, `<url>` or a bare address."""
+    text = text.strip()
+    m = _LINK_RE.fullmatch(text)
+    if m:
+        return m.group(1), m.group(2)
+    if not _AUTOLINK_RE.fullmatch(html_escape(text)):
+        return None
+    url = text[1:-1] if text.startswith("<") else text
+    return url, url
+
+
 def plain_md(text: str) -> str:
     """Strip inline markdown markers -> plain text (cues script / TTS)."""
     s = _LINK_RE.sub(r"\1", text)
+    s = re.sub(r"<(https?://[^\s<>]+)>", r"\1", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
     s = re.sub(r"`([^`]+)`", r"\1", s)
     s = re.sub(r"(?<!\w)\*([^*\s][^*]*)\*(?!\w)", r"\1", s)
@@ -2577,12 +2620,13 @@ def assemble(meta: dict, raw_blocks: list, source: str,
             spoken, stage = split_parens(clean)
             link_screen = (not rb.get("print") and bool(cur.shots)
                            and cur.shots[0].flags.get("layout") == "link")
-            if link_screen and BARE_URL_RE.fullmatch(clean.strip()):
-                # a bare address is the link to itself; what would end a
-                # markdown link early is percent-encoded
-                url = clean.strip().replace("[", "%5B").replace("]", "%5D")
-                target = url.replace("(", "%28").replace(")", "%29")
-                spoken, stage = f"[{url}]({target})", []
+            sole = sole_link(clean) if link_screen else None
+            if sole is not None:
+                # held as a markdown link whatever form it was written in; what
+                # would end one early is percent-encoded
+                label = sole[0].replace("[", "%5B").replace("]", "%5D")
+                target = sole[1].replace("(", "%28").replace(")", "%29")
+                spoken, stage = f"[{label}]({target})", []
             if any(OLD_DO_NOTE_RE.match(st) for st in stage):
                 talk.warnings.append(
                     f"line {rb.get('line', 0)}: check 55: (Do: ...) is an "
@@ -2649,8 +2693,7 @@ def assemble(meta: dict, raw_blocks: list, source: str,
                 bkind = "credits"   # credits screen entries: screen text, never VO
             # layout=link: a paragraph that is only a markdown link is the
             # screen's address, shown and never spoken
-            is_link = (bkind == "vo" and link_screen
-                       and _LINK_RE.fullmatch(spoken) is not None)
+            is_link = bkind == "vo" and sole is not None
             if is_link:
                 bkind = "quote"
             if bkind == "vo" and (spoken.startswith("~ ")

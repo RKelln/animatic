@@ -402,7 +402,7 @@ right, and hidden items keep their space. The document view and the handout show
 the list as usual.
 
 `layout=link` is a screen for a web address the room should visit: an optional
-title and a markdown link on its own paragraph. `layout=url` is another name for it.
+title and a link on its own paragraph. `layout=url` is another name for it.
 
 ```
 <!-- shot: layout=link -->
@@ -410,20 +410,25 @@ title and a markdown link on its own paragraph. `layout=url` is another name for
 [example.org/talks/w05](https://example.org/talks/w05)
 ```
 
-The link may also be a bare `https://…` (or `http://…`) address on its own
-paragraph, which is its own text. On such a screen a paragraph that is only a
-link is screen text, never spoken; other paragraphs are voice-over as usual. The
-slide shows the title and the link's text beside a QR code: the text without
-`https://` or a trailing slash, breaking only after a `/`, `?` or `&`, and the
-QR code for the link's address. The code is drawn at build time (byte mode,
-error correction level M) on its own white ground with a quiet zone, whatever
-the theme or the picture behind it, because a phone reads dark on light. Text
-and code sit side by side, and in a window taller than wide the code goes under
-the text and shrinks before the text does. A media shot is the slide's
-full-bleed background, as under any slide text: `dim`, `kb`, `fit` and `text=`
-apply as usual. With no such link on the screen the layout is ignored and the
-screen is laid out as usual (check 54). The document view, handout and web
-export show the link in a type-in box, with no QR code.
+The link is a paragraph that is nothing but one link, in any form that makes a
+link (see "Links"): `[text](url)`, `<https://…>` or a bare `https://…`, the last
+two being their own text. A quote that is only a link, or only a web address in
+a code span (`` > `example.org/page` ``), serves too, and keeps the quote's
+look: a code span is a type-in box, anything else a quote. Writing it that way
+is how to choose that style. On such a screen that paragraph is screen text,
+never spoken; other paragraphs are voice-over as usual. A link inside a
+sentence, a list or a heading is not taken. The slide shows the title and the
+link's text beside a QR code: the text without `https://` or a trailing slash,
+breaking only after a `/`, `?` or `&`, and the QR code for the link's address.
+The code is drawn at build time (byte mode, error correction level M) on its own
+white ground with a quiet zone, whatever the theme or the picture behind it,
+because a phone reads dark on light. Text and code sit side by side, and in a
+window taller than wide the code goes under the text and shrinks before the text
+does. A media shot is the slide's full-bleed background, as under any slide
+text: `dim`, `kb`, `fit` and `text=` apply as usual. With no such link on the
+screen the layout is ignored and the screen is laid out as usual (check 54). The
+document view, handout and web export have no QR code: a link on its own
+paragraph shows in a type-in box, a quoted one as the quote it is.
 
 Layouts are config, not grammar: the vocabulary grows by adding entries to
 `layouts.yaml` (`duo_right`, `duo_left`, …), never by editing the parser. A
@@ -564,11 +569,16 @@ and needs no marker.
 
 ### Links
 
-`[text](url)`, with an `http(s)://` or `mailto:` target, is a link. On a slide
-and in the presenter notes the text looks like the words around it and ignores
-clicks (a click advances the deck); the script, captions and timing read the
-text alone. The document view, handout and web export make it a visible,
-clickable link. The target is never a stage note, though it sits in
+Three forms are links: `[text](url)`, with an `http(s)://` or `mailto:` target;
+`<https://…>`; and a bare `https://…` or `http://…` address. A bare address ends
+at a space, bracket, quote mark or `*`, keeps parentheses that pair up, and leaves
+out punctuation that ends it. `www.example.org` and `example.org` alone are plain
+text, and so is anything in a code span or fence.
+
+On a slide and in the presenter notes a link looks like the words around it and
+ignores clicks (a click advances the deck); the script, captions and timing read
+the text alone. The document view, handout and web export make it a visible,
+clickable link. A link's target is never a stage note, though it sits in
 parentheses. A type-in quote that is only a web address (`> `example.org/page``)
 links the same way in print, and its Copy button still copies the text.
 
@@ -1606,7 +1616,7 @@ that is not a list (check 48) · a malformed waypoint directive or `waypoints:` 
 **Warning** — unknown flag · a token matching no construct · flag value out of
 range · unknown theme · possible receipt in parens · a nested `(` inside a
 parenthetical · an attribution-shaped paragraph with no preceding quote ·
-media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53) · `layout=link` with no markdown link on its own paragraph (check 54) · an agent instruction that would be missed (check 55).
+media unresolved · a card `playback:` or `sound:` that cannot apply as written · a card `steps:` or `handout:` that cannot apply · a stepped card and a `reveal=list` list of different lengths · a fenced block that never closes (check 35) · an empty fenced block (check 36) · a `[Timer: ...]` that is not a timer or a second one (check 37) · a timer over 3 hours (check 38) · a timer token in a spoken paragraph (check 39) · a `[timer]` continuation with no timer above it, or `reveal=timer` on one (check 52) · a `[notes]` block that repeats a list the notes already carry (check 42) · two files in `_media/` matching one slug, or a library entry whose `file:` is not there (check 50) · a file from `_media/` with no credit (check 51) · `live` and `do` on one screen (check 53) · `layout=link` with no link on its own paragraph or quote (check 54) · an agent instruction that would be missed (check 55).
 
 **Info** — `kb` on video · deck slug shadowing a library entry.
 

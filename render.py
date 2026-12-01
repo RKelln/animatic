@@ -47,7 +47,6 @@ from talkparse import (
     Block,
     LIST_ITEM_RE,
     ORDERED_ITEM_RE,
-    _LINK_RE,
     Screen,
     Talk,
     TIMER_TOKEN_RE,
@@ -4790,21 +4789,38 @@ def type_in_link(text: str, inner_html: str) -> str:
                   inner_html, count=1, flags=re.S)
 
 
+def link_address(b: Block) -> Optional[tuple]:
+    """(label, address) of a block that is only a link: a paragraph or quote
+    holding one link in any form, or a type-in web address."""
+    if b.kind != "quote":
+        return None
+    url = type_in_url(b.text)
+    if url is not None:
+        return b.text.strip().strip("`"), url
+    return talkparse.sole_link(b.text)
+
+
 def link_url_block(screen: Screen) -> Optional[Block]:
-    """`layout=link`: the screen's address (a markdown link on its own
-    paragraph), which the slide shows with its QR code."""
-    return next((b for b in screen.blocks if b.link), None)
+    """`layout=link`: the screen's first block that is only a link, which the
+    slide shows with its QR code."""
+    return next((b for b in screen.blocks if link_address(b)), None)
+
+
+def link_shown(b: Block) -> str:
+    """A link's text as the room reads it: no `https://`, no trailing slash."""
+    return re.sub(r"^https?://", "", plain_md(link_address(b)[0])).rstrip("/")
+
+
+def link_breakable(b: Block) -> str:
+    # a long address breaks after a `/`, `?` or `&`, never inside a word
+    return re.sub(r"([/?&])(?=.)", r"\1<wbr>", html.escape(link_shown(b)))
 
 
 def link_html(b: Block) -> tuple[str, str]:
-    """The link's text as the room reads it (no `https://`, no trailing slash),
-    and a QR code for its address, drawn at build time as an SVG."""
-    m = _LINK_RE.fullmatch(b.text.strip())
-    shown = re.sub(r"^https?://", "", plain_md(m.group(1))).rstrip("/")
-    # a long address breaks after a `/`, `?` or `&`, never inside a word
-    breakable = re.sub(r"([/?&])(?=.)", r"\1<wbr>", html.escape(shown))
-    return (f'<p class="link-url">{breakable}</p>',
-            f'<div class="link-qr">{qr_svg(m.group(2), "QR code for " + shown)}</div>')
+    """The link's text, and a QR code for its address, drawn at build time as
+    an SVG."""
+    return (f'<p class="link-url">{link_breakable(b)}</p>',
+            f'<div class="link-qr">{qr_svg(link_address(b)[1], "QR code for " + link_shown(b))}</div>')
 
 
 def quote_size_class(text: str) -> str:
@@ -5069,11 +5085,11 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
         # one per next-press.  With nothing on screen before the list, item 1
         # is showing on arrival; with a title first, none are.
         cols_done = False
-        link_qr = ""
         link_b = link_url_block(screen) if sflags.get("layout") == "link" else None
+        link_qr = link_html(link_b)[1] if link_b is not None else ""
         if sflags.get("layout") == "link" and link_b is None:
-            print(f"warn      : {cue_id} ({screen_where(screen)}): layout=link needs a markdown link on its "
-                  f"own paragraph ([example.org/page](https://example.org/page)); ignored")
+            print(f"warn      : {cue_id} ({screen_where(screen)}): layout=link needs a link on its own "
+                  f"paragraph ([example.org/page](https://example.org/page)); ignored")
         modes = screen_reveal_modes(screen)
         named = set()
         for sh in screen.shots:
@@ -5110,13 +5126,12 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                        and (b.level or 2) > (prev.level or 2))
                 cls = "slide-title subtitle" if sub else "slide-title"
                 body.append(f"<h{lvl} class='{cls}'>{timer_sub(inline_md(b.text), b)}</h{lvl}>")
-            elif b is link_b:
-                # layout=link: the address and its QR code (a `~` line under
-                # it has nothing to credit)
+            elif b is link_b and (b.link or b.kind != "quote"):
+                # layout=link: a link on its own paragraph is set plain beside
+                # the QR code.  A quoted one keeps the quote's look, below.
                 if i + 1 < len(blocks) and blocks[i + 1].kind == "quote-source":
                     i += 1
-                url_html, link_qr = link_html(b)
-                body.append(url_html)
+                body.append(link_html(b)[0])
             elif b.kind == "quote":
                 # quote + its attribution share one centered block, with the
                 # credit line hugging the block's right edge
@@ -5143,10 +5158,18 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                         first_step = False
                 src = (f'<p class="quote-source"{sattr}>{inline_md(nxt.text)}</p>'
                        if has_src else "")
+                words, sized = quote_paras_html(b.text), b.text
+                if b is link_b:
+                    # the quoted address reads like the plain one, in the
+                    # quote's look (a type-in box for a code span)
+                    words = link_breakable(b)
+                    if TYPE_IN_RE.match(b.text.strip()):
+                        words = f"<code>{words}</code>"
+                    words, sized = f"<p>{words}</p>", link_shown(b)
                 body.append(
-                    f'<div class="quote-block{quote_size_class(b.text)}"{qattr}>'
+                    f'<div class="quote-block{quote_size_class(sized)}"{qattr}>'
                     f'<div class="quote-plate" aria-hidden="true"></div>'
-                    f"<blockquote{quote_kind_attr(b.text)}>{timer_sub(quote_paras_html(b.text), b)}</blockquote>"
+                    f"<blockquote{quote_kind_attr(b.text)}>{timer_sub(words, b)}</blockquote>"
                     f"{src}</div>"
                 )
             elif b.kind == "list":

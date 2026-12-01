@@ -68,7 +68,7 @@ One command, one exit code:
   and the web export, timing, citations not leaking, the cue index, determinism,
   a deck with no shelf (an empty one) having the same slides, document view, cues and nav as with one, and check 48. `browser_quick_select.py`
   is the real-browser half (docs/quick-select.md): the pager, jump and return,
-  timers, the warm bookkeeping, and the presenter window's search box driven over
+  timers, the warm bookkeeping, the presenter window's notes order and talk clock, and its search box driven over
   http through the deck's own `s` popup (exit 77 without chromium; the video
   asserts need ffmpeg).
   `properties/shared_media_props.py` (docs/media-pipeline.md, "Shared media") builds a
