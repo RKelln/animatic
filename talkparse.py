@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import os
 import re
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -1368,16 +1369,10 @@ def _lex_blocks(lines: list, source: str, role_vocab=None, layout_vocab=None,
                     LIST_ITEM_RE.match(lines[k].strip()) or ORDERED_ITEM_RE.match(lines[k].strip())
                     for k in range(idx, end + 1))):
                 flush_para()
-                pieces = []
-                for k in range(idx, end + 1):
-                    s = lines[k].strip()
-                    s = LIST_ITEM_RE.match(s).group(1).strip() if LIST_ITEM_RE.match(s) \
-                        else ORDERED_ITEM_RE.match(s).group(1).strip() if ORDERED_ITEM_RE.match(s) else s
-                    pieces.append(s)
-                text = pieces[0]
-                for s in pieces[1:]:
-                    sep = "" if text == "(" or s.startswith(")") else ("; " if not text.endswith((".", ":", ";", "?", "!")) else " ")
-                    text += sep + s
+                # lines are kept, indentation too: the speaker notes show the
+                # note as written (lists, line breaks)
+                text = lines[idx].strip() + "\n" + textwrap.dedent("".join(
+                    lines[k].rstrip() + "\n" for k in range(idx + 1, end + 1))).rstrip()
                 blocks.append({"kind": "para", "text": text, "line": lineno,
                                "line_end": end + 1 + line_offset})
                 cont = None

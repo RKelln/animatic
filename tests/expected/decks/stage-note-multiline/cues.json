@@ -50,7 +50,7 @@
       ],
       "script": "Spoken after the note.",
       "stage": [
-        "Ask every time; Ask for anything risky"
+        "- Ask every time\n- Ask for anything risky"
       ],
       "est_seconds": 1.6
     },
@@ -113,7 +113,7 @@
       ],
       "script": "Spoken before the note.\n\nSpoken after the note.",
       "stage": [
-        "First; Second"
+        "1. First\n2. Second"
       ],
       "est_seconds": 3.2
     }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The presenter window shows stage notes where they are written, between the
+  spoken paragraphs, instead of gathering them under the speech.
+- A stage note written over several lines keeps its line breaks and lists in the
+  speaker notes (it used to become one line joined with `; `), and stage notes
+  take inline markdown.
 - **Format change:** an instruction for the agent running a workshop is now a
   `{...}` paragraph instead of `(Do: ...)`. The speaker notes show it as a closed
   `agent` chip, so it no longer fills the presenter view; only the agent export

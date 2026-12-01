@@ -1151,7 +1151,7 @@ Parentheses are never spoken and never on screen. Every parenthetical is
 stripped identically and travels as a stage note (speaker notes in the present
 view, `stage` in cues.json). Parentheticals do not nest — a nested `(` warns.
 
-In the speaker notes a stage note stays in place: it appears right after the words of the paragraph it was written in, not gathered at the end of the screen. So `( … )` is the way to mark room-only text inside a slide that otherwise reads as prose: it is spoken by no one, shown on no slide, printed in no handout, and the presenter sees it at the spot.
+A one-line note takes inline markdown too. In the speaker notes a stage note stays in place: it appears right after the words of the paragraph it was written in, not gathered at the end of the screen. So `( … )` is the way to mark room-only text inside a slide that otherwise reads as prose: it is spoken by no one, shown on no slide, printed in no handout, and the presenter sees it at the spot.
 
 One exception, and it predates the spoken lists: a parenthetical *inside* a
 list item is part of the item, which is screen text, so it stays on the slide.
@@ -1160,8 +1160,12 @@ travels as a stage note (see "Spoken lists").
 
 A parenthetical may span lines. When a line starts with `(` and the parens do not
 balance until a later line, everything up to the closing `)` is one stage note,
-list items included (their markers dropped, items joined with `; `). This is the
-way to keep a list in the speaker notes without drawing it on the slide:
+list items included. The speaker notes (the `n` panel and the presenter window)
+show it as written: each line on its own line, `-` and `1.` lists as lists, nested
+by indent, with inline markdown (bold, italic, code, links), set off by a rule in
+place of the parentheses. cues.json `stage` carries the same lines, newlines
+included. This is also the way to keep a list in the speaker notes without drawing
+it on the slide:
 
 ```
 (

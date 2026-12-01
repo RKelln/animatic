@@ -1193,7 +1193,7 @@
   .notes-panel .next-mark { color: var(--doc-accent); box-shadow: inset 0 0 0 1.5px var(--doc-accent); }
   .notes-panel .next-mark.up { background: var(--doc-accent); color: var(--doc-bg, #fff); box-shadow: none; }
   .notes-panel .next-mark.done { box-shadow: none; }
-  .notes-panel p.stage-note { color: var(--doc-muted); font-size: 0.85em; font-style: italic; }
+  .notes-panel .stage-note { color: var(--doc-muted); font-size: 0.85em; font-style: italic; }
   /* an agent instruction (`{...}`): a small chip that opens on a click */
   .agent-note { margin: 0.35em 0; font-size: 0.75em; }
   .agent-note summary { display: inline-block; cursor: pointer; padding: 0.05em 0.6em;
@@ -1518,7 +1518,13 @@
   body.notes-top .presenter-pane .presenter-live { order: 2; }
   body.notes-top .presenter-pane .preview { order: 3; }
   .presenter-notes p { margin: 0.35em 0; }
-  .presenter-notes p.stage-note { color: var(--stage-muted); font-size: 0.85em; font-style: italic; }
+  .presenter-notes .stage-note { color: var(--stage-muted); font-size: 0.85em; font-style: italic; }
+  /* a note written over several lines: its paragraphs and lists, marked off by
+     a rule since it has no parentheses */
+  div.stage-note { margin: 0.5em 0; padding-left: 0.7em;
+    border-left: 2px solid color-mix(in srgb, currentColor 45%, transparent); }
+  div.stage-note p { margin: 0.2em 0; }
+  div.stage-note :is(ul, ol) { margin: 0.2em 0; padding-left: 1.25em; }
   /* a spoken list in the notes: the bullets the presenter is reading aloud.
      The deck's own notes panel styles the same list through `.notes ul`. */
   .presenter-notes .note-block :is(ul, ol) { margin: 0.35em 0; padding-left: 1.25em; }

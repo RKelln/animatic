@@ -36,6 +36,7 @@ from pathlib import Path
 
 import build as build_mod
 import check as check_mod
+import render
 import talkparse
 
 from .common import err
@@ -98,6 +99,19 @@ def check(errors: list) -> None:
             tr = talkparse.build_talk(br)
             if tr.screens[0].agent_notes or sum("check 55" in w for w in tr.warnings) != 1:
                 err(errors, f"kinds: no single check 55 for {body!r}: {tr.warnings}")
+
+        # a multi-line `( )` note keeps its lines and lists; the notes keep order
+        ml = tmp / "multiline.md"
+        ml.write_text(
+            '---\ntitle: "M"\n---\n<!-- shot -->\n### A\nBefore.\n\n(Setup: **bold**\nnext line\n'
+            '- one\n  - sub\n- two\n1. first\n)\n\nAfter. (short *aside*)\n', encoding="utf-8")
+        scr = talkparse.build_talk(ml).screens[0]
+        got = "".join(h for _b, h in render.speaker_notes(scr))
+        want = ('<p>Before.</p><div class="stage-note"><p>Setup: <strong>bold</strong><br>next line</p>'
+                '<ul><li>one<ul><li>sub</li></ul></li><li>two</li></ul><ol><li>first</li></ol></div>'
+                '<p>After.</p><p class="stage-note">(short <em>aside</em>)</p>')
+        if got != want:
+            err(errors, f"kinds: multi-line stage note {got!r}")
 
         # both flags: a room screen, one check-53 warning
         both = tmp / "both.md"

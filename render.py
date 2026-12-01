@@ -45,6 +45,8 @@ from talkparse import (
     BULLETS_VALUES,
     BLACK_ROLE,
     Block,
+    LIST_ITEM_RE,
+    ORDERED_ITEM_RE,
     Screen,
     Talk,
     TIMER_TOKEN_RE,
@@ -165,6 +167,55 @@ def notes_vo_html(b: Block) -> str:
         pos = off
     out.append(inline_md(b.text[pos:]))
     return "".join(out)
+
+
+def stage_note_html(text: str) -> str:
+    """A stage note for the speaker notes.  One line is `(note)`; a note
+    written over several lines keeps its line breaks and lists (nested by
+    indent), without the parentheses.  Inline markdown works in both."""
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    if len(lines) < 2:
+        return f'<p class="stage-note">({inline_md(text.strip())})</p>'
+    out, para, items = [], [], []   # items: [indent, ordered, text]
+
+    def flush():
+        if para:
+            out.append("<p>" + "<br>".join(inline_md(p) for p in para) + "</p>")
+            para.clear()
+        k = 0
+        while k < len(items):      # one list per run of one top-level marker
+            top, ordered = items[k][0], items[k][1]
+            stack, depths, j = [top], [], k
+            while j < len(items) and (items[j][0] > top or items[j][1] == ordered):
+                ind = max(items[j][0], top)
+                while len(stack) > 1 and ind < stack[-1]:
+                    stack.pop()
+                if ind > stack[-1]:
+                    stack.append(ind)
+                depths.append(len(stack) - 1)
+                j += 1
+            out.append(list_html(Block(kind="list", ordered=ordered, depths=depths,
+                                       items=[i[2] for i in items[k:j]])))
+            k = j
+        items.clear()
+
+    for ln in lines:
+        bare = ln.strip()
+        om = ORDERED_ITEM_RE.match(bare)
+        m = LIST_ITEM_RE.match(bare) or om
+        indent = len(ln) - len(ln.lstrip())
+        if m:
+            if para:
+                flush()
+            items.append([indent, bool(om), m.group(1).strip()])
+        elif items and indent > items[-1][0]:
+            items[-1][2] += " " + bare       # a wrapped item
+        else:
+            if items:
+                flush()
+            para.append(bare)
+    flush()
+    return f'<div class="stage-note">{"".join(out)}</div>'
 
 
 def stage_of(screen: Screen) -> list:
@@ -290,7 +341,7 @@ def speaker_notes(screen: Screen) -> list:
             if inner:
                 out.append((b, "".join(inner)))
         for st in b.stage:
-            out.append((b, f'<p class="stage-note">({html.escape(st)})</p>'))
+            out.append((b, stage_note_html(st)))
         for a in b.agent:
             # collapsed: it is for the agent, there to open when checking one
             out.append((b, '<details class="agent-note"><summary tabindex="-1" '
@@ -2626,7 +2677,7 @@ PRESENTER_JS = r"""
   }
 
   function notesOf(sec) {
-    var vo = [], stage = [];
+    var vo = [];
     var aside = sec.querySelector(".notes");
     if (aside) {
       var kids = aside.children;
@@ -2636,7 +2687,7 @@ PRESENTER_JS = r"""
         // present view's fixed full-viewport slide container, and a paragraph
         // matching it leaves the notes panel entirely.
         if (k.className && /(^|\s)stage-note(\s|$)/.test(k.className)) {
-          stage.push(k.innerHTML);
+          vo.push(k.outerHTML);
         } else {
           // a list or a code block keeps its wrapper: the innerHTML of a <ul>
           // is a row of bare <li>s, and the bullets the presenter reads would
@@ -2647,7 +2698,7 @@ PRESENTER_JS = r"""
         }
       }
     }
-    return { vo: vo, stage: stage };
+    return { vo: vo };
   }
 
   // A preview is a clone of the slide the deck already renders: same markup,
@@ -2982,6 +3033,13 @@ PRESENTER_UI_JS = r"""
     var i, p, box;
     for (i = 0; i < notes.vo.length; i++) {
       var m = notes.vo[i];
+      if (/^<(p|div) class="stage-note"/.test(m)) {
+        // a stage note arrives whole (its class is its styling), in its place
+        box = document.createElement("div");
+        box.innerHTML = m;
+        node.appendChild(box.firstChild);
+        continue;
+      }
       if (/^\s*<(ul|ol|pre|div|blockquote|details)\b/i.test(m)) {
         // a list, a code block or a quote is a block of its own: any of them
         // inside a <p> is invalid markup, and the bullets would lose their
@@ -2995,14 +3053,6 @@ PRESENTER_UI_JS = r"""
       p = document.createElement("p");
       // the deck's own notes markup, builder-escaped static output
       p.innerHTML = m;
-      node.appendChild(p);
-    }
-    for (i = 0; i < notes.stage.length; i++) {
-      p = document.createElement("p");
-      // `stage-note`, not `stage`: `.stage` is the deck's fixed
-      // full-viewport slide container and would swallow this paragraph
-      p.className = "stage-note";
-      p.innerHTML = notes.stage[i];
       node.appendChild(p);
     }
   }
