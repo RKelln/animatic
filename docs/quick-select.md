@@ -1,7 +1,7 @@
 # Quick select: answering questions from the presenter window
 
-**Status: implemented, 2026-11-05 (v1 scope). Where the build differs from the draft, the
-text below says what was built and "As built" at the end gives the reasons.**
+**Status: implemented, 2026-11-05 (v1 scope).** "As built" at the end records where the
+build differs from the first design, and why.
 
 During Q&A someone asks about a topic the talk doesn't cover. The presenter
 presses `/` in the presenter window, types "agents", picks a result, and the
@@ -109,8 +109,8 @@ the projector.
   touch a timer.
 - Empty query: lists all shelf sections by title, so it doubles as a menu.
 - Up, Down and Enter choose. Enter jumps and closes the box. Esc closes it.
-- Each result shows its title, or the first line of its text, plus a label: the
-  section name, or the movement and slide number.
+- Each result shows its title, else its shot's slug, else the first line of its text,
+  plus a label: the section name, or the movement and slide number.
 - The selected result shows a preview. The presenter asks the deck for a clone
   with a new `animatic-preview-request` message and the deck replies through the
   existing preview path. It doesn't navigate, a video is a still, and a `type:
@@ -137,12 +137,12 @@ to teach it a word.
 
 ## Interaction with later work
 
-A separate proposal publishes the room's position to participants' agents as the
-presenter advances. Jumps must not count as advancing, so `jump()` and
+Waypoints (`docs/waypoints.md`) publish the room's position to participants' agents as
+the presenter advances. Jumps do not count as advancing: `jump()` and
 `returnFromJump()` fire a distinguishable change: `animatic.moveKind()` is `"jump"`,
 `"return"` or `"nav"` while the change listeners run, `animatic.jumped()` says whether a
 position is saved, and the presenter's `animatic-state` carries `jumped`, `returnTo` and
-`move`. No further work for that feature here.
+`move`.
 
 ## Checks and tests
 

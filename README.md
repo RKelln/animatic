@@ -4,7 +4,7 @@ Write a talk as a script. Get slides, a handout, a web page and a plain-text age
 
 ![One talkfile, rendered as a slide and as a handout page](docs/img/one-file-three-views.png)
 
-**[Watch the four-minute tour](https://rkelln.github.io/animatic/)**: a deck written in Animatic, with its handout and web page.
+**[Take the four-minute tour](https://rkelln.github.io/animatic/)**: a deck written in Animatic, with its handout and web page.
 
 Animatic is a talk-writing system for people who speak. You write one plain-text
 file (a **talkfile**) that reads like a video-essay narration: the spoken words are
@@ -147,22 +147,37 @@ media card, a file in the deck's `media/` folder or a shared library.
 `examples/tour/talk.md` is the tour deck; `examples/roles-demo/talk.md` exercises every screen role.
 The full grammar is `docs/format-spec-v1.md`.
 
+## What a talkfile can do
+
+| In the script | What you get |
+|---|---|
+| `<!-- shot: river kb=in dim=0.4 -->` | a new screen over a picture or video, with drift and dimming |
+| `<!-- shot: reveal -->` | lists, quotes and timers that appear one key press at a time |
+| `[Timer: 5:00]` | a countdown on the slide, controlled from either window |
+| `<!-- shot: layout=link -->` and a link | a web address shown beside its QR code |
+| `(Visual: ...)`, any `(...)` paragraph | a stage note: in the speaker notes, never on the slide |
+| `{...}` paragraph | an instruction for an agent running a workshop |
+| `<!-- include: about-me -->` | screens shared between talks |
+
+The presenter window (`s`) has the notes, a preview of this screen and the next, the
+elapsed time, how much talk is left, and a search that jumps to spare slides when
+someone asks a question ([docs/presenter-view.md](docs/presenter-view.md)).
+
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `animatic build [DECK] [--out DIR]` | render present view, document view and the JSON sidecars into `out-<slug>/` (same as `python3 build.py`) |
+| `animatic build [DECK] [--out DIR] [--watch]` | render present view, document view and the JSON sidecars into `out-<slug>/`; `--watch` rebuilds on every save and refreshes open pages (`--no-reload` when a reload would lose your place) |
 | `animatic check [DECK ...] [--strict]` | the check suite; `--register` lists every check, `--json` gives findings as JSON |
 | `animatic pack [DECK] [--out DIR] [--inert]` | a sealed, presentable copy: plain build + check + a hashed `BUILD.json`; `--verify` re-checks a copy on any machine, `--inert` leaves the waypoint publisher out |
 | `animatic token [--show\|--check]` | store the waypoint publishing token (prompt, no echo, mode 0600) or report a fingerprint of the one in use |
 | `animatic decks [--json]` | every deck the content roots hold, with the folder it builds into |
-| `animatic build [--watch [--no-reload] [-q\|-v]]` | render present + document views; `--watch` rebuilds on every save and refreshes open pages (`--no-reload` when a reload would lose your place), `-q` keeps only problems and the one-line result, `-v` repeats the full summary on every rebuild |
 | `animatic serve [DECK] [--watch]` | serve built decks with video Range support; `--watch` also keeps DECK building, in the same process, so one terminal and one command do both — `--bind tailscale` listens on this box's tailnet address |
 | `python3 tools/handout-pdf.py <talkfile> <out.pdf>` | handout PDF (needs Chromium) |
 | `python3 tools/web-export.py <talkfile> <out-dir>` | the document view as a self-contained web folder |
 | `python3 tools/timing-report.py <talkfile>` | how long the talk runs, by movement and screen |
 | `python3 tools/agent-export.py ...` | a plain-text file of the hands-on parts, for a coding agent |
-| `python3 tools/serve-deck.py` | the deck server behind `animatic serve` |
+| `python3 tools/contact-sheet.py <talkfile> <sheet.png>` | every slide as one thumbnail sheet, for a styling review (needs Chromium) |
 | `python3 tests/run.py` | golden and property tests |
 
 Builds are deterministic: running one twice gives identical bytes.
@@ -208,7 +223,7 @@ verifies a code change.
 
 ## Layout
 
-- `build.py`, `talkparse.py`, `mediaresolve.py`, `render.py`, `timing.py`: the builder. One talkfile in, four views out: present view (own-pager deck, script in the speaker notes), presenter view (`present/presenter.html`), document view (static HTML handout, print-to-PDF via print CSS), and `cues.json` (ordered cue id to script text and an estimated duration). Two sidecars are also written: `nav.json` (cue id to source line range, movement and kind) and `media-manifest.json` (the media resolution audit). Output goes to `out/` by default (gitignored).
+- `cli.py` (the `animatic` command) and `build.py`, `talkparse.py`, `mediaresolve.py`, `render.py`, `timing.py`: the builder. One talkfile in, four views out: present view (own-pager deck, script in the speaker notes), presenter view (`present/presenter.html`), document view (static HTML handout, print-to-PDF via print CSS), and `cues.json` (ordered cue id to script text and an estimated duration). Two sidecars are also written: `nav.json` (cue id to source line range, movement and kind) and `media-manifest.json` (the media resolution audit). Output goes to `out/` by default (gitignored).
 - `check.py`: the deterministic check suite (`--register` prints all of them) with a fatal / warning / info / report taxonomy and `--strict`.
 - `themes/`: CSS tokens and the two starter themes (`lecture`, `workshop`).
 - `templates/`: a starter media card set (`cards.yaml`, `style.md`, `gen-log.md`).

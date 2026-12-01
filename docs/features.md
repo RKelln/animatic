@@ -39,6 +39,33 @@ searched.
   section's copy is published as `<slug>--lib` beside it (`docs/media-pipeline.md`).
 - `--watch` follows included files. Properties: `tests/properties/include_props.py`.
 
+## Link slides
+
+`layout=link` (or `layout=url`) makes a screen for a web address: an optional title,
+the address, and a QR code for it drawn at build time.
+
+```markdown
+<!-- shot: layout=link -->
+## Questions?
+
+[example.org/talk](https://example.org/talk)
+```
+
+The link may also be a bare `https://…`, `<https://…>`, quoted with `>`, or a typed
+address (`` > `example.org/talk` ``). Quoted forms keep the quote's look. A media shot
+becomes the background. Spec: "Links".
+
+## Agent instructions
+
+A paragraph in braces is for the agent running a workshop, not for the room:
+
+```markdown
+{Check that everyone has the folder open before moving on.}
+```
+
+It is never on the slide, in the handout or spoken. The speaker notes show it as a
+closed `agent` chip, and the agent export uses its text. Spec: "Agent instructions".
+
 ## Quick select
 
 During Q&A someone asks about a topic the talk does not cover. In the presenter window

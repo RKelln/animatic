@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Animatic: write the talk, get the rest</title>
 <meta name="description" content="Write a talk as a script. Get slides, a handout, a web page and an agent brief from one plain-text file.">
+<meta property="og:title" content="Animatic: write the talk, get the rest">
+<meta property="og:description" content="Write a talk as a script. Get slides, a handout, a web page and an agent brief from one plain-text file.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rkelln.github.io/animatic/">
+<meta property="og:image" content="https://rkelln.github.io/animatic/img/one-file-three-views.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312100c'/%3E%3Cpath d='M12 8l14 8-14 8z' fill='%23d8a95c'/%3E%3Crect x='6' y='8' width='3' height='16' fill='%23f2ecdf'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #12100c; --ink: #f2ecdf; --muted: #a79e8e; --brass: #d8a95c; --line: #2c261c;
@@ -36,6 +42,7 @@
   h2 { font-weight: 400; font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 8px; }
   .lede { color: var(--muted); margin: 0 0 32px; max-width: 40em; }
   .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .cards.three { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
   .card h3 { margin: 0 0 6px; font-size: 1.1rem; color: var(--brass); font-weight: 400; }
   .card p { margin: 0; font-size: .98rem; opacity: .9; }
@@ -54,7 +61,7 @@
     <h1>Write the talk.<br>Get the rest.</h1>
     <p class="sub">One plain-text script. Slides, a handout, a web page and a brief for your coding agent, all from the same file.</p>
     <div class="btns">
-      <a class="btn primary" href="tour/present/index.html">Watch the 4-minute tour</a>
+      <a class="btn primary" href="tour/present/index.html">Take the 4-minute tour</a>
       <a class="btn" href="tour/document/index.html">Read it as a handout</a>
       <a class="btn" href="https://github.com/RKelln/animatic">View on GitHub</a>
     </div>
@@ -71,8 +78,8 @@
     <h2>Why a talk should be text</h2>
     <p class="lede">Slide software is built for hands and mice. Animatic is built so a person and an agent can both write, check and rebuild the same talk.</p>
     <div class="cards">
-      <div class="card"><h3>Agents can work with it</h3><p>A small, checked grammar. An agent writes the file, runs <code>animatic-check</code>, reads the findings and fixes them.</p></div>
-      <div class="card"><h3>Media has a paper trail</h3><p>Every picture is a card with credit, licence and how it was made. Checks catch the gaps before the room does.</p></div>
+      <div class="card"><h3>Agents can work with it</h3><p>A small, checked grammar. An agent writes the file, runs <code>animatic check</code>, reads the findings and fixes them.</p></div>
+      <div class="card"><h3>Media has a paper trail</h3><p>A picture’s card records its credit, licence and how it was made. Checks catch the gaps before the room does.</p></div>
       <div class="card"><h3>One source, many exports</h3><p>Slides, handout PDF, web page and agent brief cannot drift apart, because they are the same file.</p></div>
       <div class="card"><h3>Deterministic</h3><p>The same file builds to the same bytes, so a diff of the output is a diff of your changes.</p></div>
     </div>
@@ -94,14 +101,27 @@ under the picture.</span>
 
 <span class="k">[Timer: 2:00]</span></pre>
     <div class="shot">
-      <img class="pic" src="img/presenter-view.png" alt="The presenter window: current slide, next slide, notes and clock" width="1600" height="650">
+      <img class="pic" src="img/presenter-view.png" alt="The presenter window: current slide, next slide, notes and clock" width="1600" height="720">
       <p class="cap">Press <b>s</b> in the deck for the presenter window: the notes, what is next, and a clock.</p>
     </div>
   </section>
 
   <section>
+    <h2>Built for the room</h2>
+    <p class="lede">The things a talk needs on the day, written as part of the script.</p>
+    <div class="cards three">
+      <div class="card"><h3>A presenter window</h3><p>Notes, this screen and the next, countdowns, and how much talk is left against your time.</p></div>
+      <div class="card"><h3>Reveals and timers</h3><p>Lists that build one key press at a time, and <code>[Timer: 5:00]</code> for the exercise.</p></div>
+      <div class="card"><h3>Links people can scan</h3><p><code>layout=link</code> puts an address on the slide with its QR code. Links stay clickable on the web page and in the PDF.</p></div>
+      <div class="card"><h3>Answers on hand</h3><p>Keep spare slides on a shelf, search them during questions, jump there and come straight back.</p></div>
+      <div class="card"><h3>Reusable screens</h3><p>Write the about-me or privacy slide once and include it in every talk.</p></div>
+      <div class="card"><h3>Works from a folder</h3><p>Open the built deck from disk, with no server and no network. <code>animatic pack</code> seals a copy for the venue.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>Running a workshop with agents?</h2>
-    <p class="lede">Mark a slide with a waypoint and the deck publishes one word when you reach it. A hook on each participant's machine turns that word into a note for their coding agent, so anyone who fell behind finds out without asking. A working service and hook are in <a href="https://github.com/RKelln/animatic/tree/main/examples/waypoint-service">the repo</a>.</p>
+    <p class="lede">Mark a slide with a waypoint and the deck publishes one word when you reach it. A hook on each participant's machine turns that word into a note for their coding agent, so anyone who fell behind finds out without asking. A <code>{...}</code> paragraph holds instructions for an agent running the session, and the same talk exports a plain-text brief for people working at home. A working waypoint service and hook are in <a href="https://github.com/RKelln/animatic/tree/main/examples/waypoint-service">the repo</a>.</p>
   </section>
 
   <section>
@@ -110,11 +130,11 @@ under the picture.</span>
 <pre>git clone https://github.com/RKelln/animatic.git
 cd animatic
 uv sync
-uv run animatic examples/tour/talk.md --out out
+uv run animatic build examples/tour/talk.md --out out
 <span class="d"># open out/present/index.html</span></pre>
       <div>
         <p style="margin-top:0">Python 3.10+, MIT licensed. Chromium and ffmpeg are optional, for the handout PDF and video stills.</p>
-        <p><a href="https://github.com/RKelln/animatic#readme">README</a> · <a href="https://github.com/RKelln/animatic/blob/main/docs/format-spec-v1.md">Talkfile format</a> · <a href="https://github.com/RKelln/animatic/blob/main/llms.txt">llms.txt</a></p>
+        <p><a href="https://github.com/RKelln/animatic#readme">README</a> · <a href="https://github.com/RKelln/animatic/blob/main/docs/format-spec-v1.md">Talkfile format</a> · <a href="https://github.com/RKelln/animatic/tree/main/docs">Docs</a> · <a href="https://github.com/RKelln/animatic/blob/main/llms.txt">llms.txt</a></p>
       </div>
     </div>
   </section>

@@ -634,7 +634,7 @@ The speaker notes are a **reading copy of the screen**. They carry:
 - the **payloads he reads off** — a `stat` (the number), a `paraphrase` (our
   line under a quoted source). Both are spoken, so both are in the script; the
   notes now show them too, so the number is in front of him;
-- the screen's **text that follows his words** — a list, a quote (with its
+- the screen's **text that follows the speaker's words** — a list, a quote (with its
   attribution), a code block — copied with the markup the slide uses: bullets,
   the quote and its credit, the code verbatim. On a screen with **no words of
   its own**, all of the screen's text is copied: the slide is what he has, and
@@ -665,8 +665,8 @@ whole screen, in the order it stands.
   that is spoken is what the spoken-list rule already speaks (see "Spoken
   lists"). The handout prints the screen's text once, as the slide does; the
   copies are the presenter's, and stay off the page.
-- **Order.** The notes follow the screen: his words, then the text that
-  follows them, then his `[notes]` blocks, then the stage notes.
+- **Order.** The notes follow the screen: the speaker's words, then the text that
+  follows them, then the `[notes]` blocks, then the stage notes.
 - **Check 42** (warning): a `[notes]` block that repeats what the notes
   already carry. The copy can go.
 

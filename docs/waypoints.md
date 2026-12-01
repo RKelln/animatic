@@ -175,7 +175,7 @@ What the code does, beyond the text above:
   handout, `cues.json`, `nav.json`, `media-manifest.json`, and `tests/expected`. Checked on six
   real decks against the previous build: those files are byte-identical, and the present and
   presenter pages differ only inside their `<script>` elements (the pager gained the hook, the
-
+  presenter script the status line).
 
 ## The service contract
 
@@ -196,7 +196,8 @@ constant time, and store nothing about the participants.
 
 ## The participant side
 
-A machine-side hook is outside this repo, but the idea is simple. A file of
+The machine-side hook is yours to run; `examples/waypoint-service/` has one to adapt.
+The idea is simple: a file of
 `word | note` lines ships with the exercise files. On each message the hook fetches
 the current word (with a 1-second timeout, falling back to the last word seen), looks
 it up, and if the word is new prints that line's fixed note. It should also print a

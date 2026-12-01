@@ -80,6 +80,13 @@ Mark a slide with a waypoint and the deck publishes one word when you reach it. 
 
 ## Movement 3 · Try it
 
+<!-- shot: river kb=in dim=0.6 text=light layout=link -->
+### Take it with you
+
+[github.com/RKelln/animatic](https://github.com/RKelln/animatic)
+
+A link on its own line, on a link slide, gets a QR code drawn at build time. In the handout and the web page it is simply a link.
+
 <!-- shot: credits -->
 ### Credits
 

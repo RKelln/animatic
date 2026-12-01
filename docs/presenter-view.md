@@ -1,16 +1,16 @@
 # Presenter view — the second window
 
-**Added 2026-09-15.** Pressing **`s`** in the present view opens a SECOND
-window holding the speaker UI: the current cue id, movement, ordinal of N, the
-full VO script and stage notes, the next cue's title and notes, a wall clock,
-elapsed time, and a preview of the current and next screen. Pressing `s` again
-(or closing the window) closes it, and the in-page notes panel moved to **`n`**
-for the one-screen room.
+Pressing **`s`** in the present view opens a second window with the speaker's side of
+the talk: the notes and stage notes for the current screen, previews of it and the
+next one (or a list of everything still to come), the screen number, any countdown,
+the elapsed time, and how the talk stands against its length. Press `s` again, or
+close the window, to close it. The in-page notes panel is on **`n`**, for a one-screen
+room.
 
-Animatic uses its own pager instead of reveal.js, so reveal's notes plugin
-behaviour does not come for free. This is
-that missing piece, in reveal's shape: two windows, the speaker UI in the
-second.
+![The presenter window: header, the current screen and notes, and next up](img/presenter-view.png)
+
+Animatic uses its own pager instead of reveal.js; this window takes the shape of
+reveal's speaker view, with the speaker's side in a second window.
 
 | Surface | Keys |
 | --- | --- |
@@ -165,10 +165,10 @@ stage notes for the current and next cue (read from the `<aside class="notes">`
 markup the deck already renders), and the two previews.
 
 The notes markup is the deck's, so the presenter window shows whatever the
-notes hold: his voice-over, the payloads he reads off (a `stat`, a
-`paraphrase`), and the screen's text that follows his words — a list, a quote
+notes hold: the speaker's voice-over, the payloads they read off (a `stat`, a
+`paraphrase`), and the screen's text that follows those words — a list, a quote
 with its credit, a code block — copied in as the **reading copy** of the slide,
-so he can read the slide without looking at it (spec: Text — The reading
+so they can read the slide without looking at it (spec: Text — The reading
 copy). The deck's own notes panel (`n`) shows the same notes. A list or a code
 block travels with its wrapper: the presenter window renders the bullets and
 the code as blocks, not as bare rows of `<li>`s.
@@ -219,18 +219,20 @@ than a set of fixed boxes:
    against next-up's 0.88rem, on a 0.72rem label scale). A presenter should not
    be squinting at the thing they are speaking from.
 3. **The preview gives up its space first.** It starts at a third of the
-   viewport, shrinks as the notes need room, stops at a 12vh thumbnail, and next
-   -up's preview is capped to whatever the current one actually ended up at, so
-   the secondary screen can never read bigger than the primary one. In two
-   columns the preview stops spanning them and sits inside one, as wide as the
-   column (shrinking, down to the same 12vh, until the text fits): at the top of the first, or,
-   with the notes above the image (`f`), at the end of the text.
+   viewport, shrinks as the notes need room and stops at a 12vh thumbnail.
+   Next-up's preview is capped to whatever the current one ended up at, so the
+   secondary screen can never read bigger than the primary one.
 4. **Scrolling is the last resort.** The fit ladder in `fitNotes()` runs on
-   every arrival: natural flow, then the current preview and notes in two
-   columns, then
-   `solo` — the current pane takes the whole window and next-up steps aside. Only
-   a screen whose notes defeat all three scrolls, and the probe reports the
-   pixels when one does.
+   every arrival:
+   - natural flow;
+   - two columns, with the current preview inside one of them: at the top of the
+     first, or, with the notes above the image (`f`), at the end of the text. It
+     shrinks, down to the same 12vh, until the text fits;
+   - `solo`: the current pane takes the whole window and next-up steps aside
+     (not while the "still to come" list is showing).
+
+   Only a screen whose notes defeat all of these scrolls, and the probe reports
+   the pixels when one does.
 
 `tools/presenter-probe.html` automates the checks, because this class of bug is
 invisible to `tests/run.py` (state, never pixels) and hand-driving CDP for every
@@ -297,7 +299,7 @@ The layout half needs a real engine, because a state-level harness asserts state
 and never pixels:
 
 ```bash
-python3 /path/to/animatic/tools/serve-deck.py --port 8788 --directory .   # from the built folder (Range-capable)
+animatic serve --directory . --port 8788   # from the built folder (Range-capable)
 ```
 
 Then, with the deck open: press `s` **for real** (CDP `Input.dispatchKeyEvent`,
@@ -315,8 +317,8 @@ by `html_props`:
   notes are `stage-note` now, and the property suite refuses `<p class="stage">`.
 - **A preview box as a shrinkable flex item** lost its 16:9 aspect ratio when a
   pane's notes ran long, so the two previews came out different heights and the
-  slide inside was squashed. `.preview { flex: 0 0 auto }` is the fix; measure
-  the two boxes and they must match.
+  slide inside was squashed. The box now has a positive flex basis, a minimum
+  height and an `aspect-ratio`; after a layout change, measure both boxes.
 
 ## The timer readout
 

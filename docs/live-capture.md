@@ -321,13 +321,11 @@ They are presenter tools, and the projected slide should be the shared window an
 nothing else; the corner they used to occupy is also where a shared browser puts
 its own controls.
 
-**The presenter window carries a Stop.** When the deck's presenter window is
-open, the pane for a live screen shows the capture's state and a `Stop sharing`
-button, which posts back to the deck. It cannot offer a *Start*: `getDisplayMedia`
-requires transient user activation in the document that calls it (MDN), and a
-window opened with `s` has none, so a Start there would be refused rather than
-honoured. Starting stays in the deck window (`d`, or the screen's own button
-when idle) — which is also where the gesture is free.
+**The presenter window carries Share and Stop** (since 2026-10-27). While it is open,
+the slide's own buttons are hidden and the pane for a live screen shows the capture's
+state, `Share a window` (or `Share again`) and `Stop sharing`, so a dropped capture is
+fixed from the laptop. See `docs/presenter-view.md`, "Share and Stop follow the
+presenter window".
 
 ## Diagnostics: `i`
 

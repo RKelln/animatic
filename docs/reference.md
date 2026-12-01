@@ -1,6 +1,6 @@
 # Command reference
 
-The commands behind the README's quick start: build, handout PDF, web page, audit, check and corpus check.
+The commands behind the README's quick start: build, serve, pack, handout PDF, web page and agent exports, reports and checks.
 
 ## The `animatic` CLI
 
@@ -163,6 +163,30 @@ Sources: a deck's `[^id]` refs print as a Sources list only when the deck
 declares `cites:` (public citations). With only `sources:` (working receipts)
 the page and the PDF print no list and the build warns; `handout-sources:
 working` in the frontmatter opts a draft copy back in.
+
+## Agent export
+
+    python3 tools/agent-export.py <talkfile> <out.md> --core <core.md> --page-url URL [--home-url URL] [--reading-url URL]
+
+One plain-text file that a person's own coding agent can follow to run the hands-on
+parts of a workshop at home, beside the home page above: the shared core file, the
+talk's `agent:` frontmatter, and one section per `do` screen or `{...}` instruction.
+Like the web export, it refuses to write a local path. Spec: "Home page and agent
+export".
+
+## Timing report
+
+    python3 tools/timing-report.py <talkfile> [--dur 2h] [--wpm N] [--screens] [--json]
+
+How long the talk runs: the total against the declared `dur`, split into spoken
+words, timers and video, by movement and by screen.
+
+## Contact sheet
+
+    python3 tools/contact-sheet.py <talkfile> <sheet.png> [--theme T] [--only 5-9]
+
+Every slide as one thumbnail sheet, with a red frame on a slide that is clipped even
+at the smallest text size. Needs Chromium. See `docs/styling.md`.
 
 ## Reading-copy audit and skill
 
