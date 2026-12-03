@@ -2668,6 +2668,7 @@ PRESENTER_JS = r"""
   var statusEl = document.getElementById("deck-status");
   var startedAt = Date.now();   // the talk clock; the presenter can restart it
   var heldAt = null;            // set while the clock stands still (first screen)
+  var furthest = -1;            // the furthest talk screen reached this run (see reach)
 
   function say(msg) {
     if (!statusEl) return;
@@ -2800,7 +2801,7 @@ PRESENTER_JS = r"""
       pressesDone: window.animatic.pressesDone(),
       steps: window.animatic.steps(),
       stepImages: window.animatic.stepImages(),
-      startedAt: startedAt, heldAt: heldAt,
+      startedAt: startedAt, heldAt: heldAt, furthest: furthest,
       // the stage's size: a preview is drawn at it, then scaled to its box
       deckW: window.innerWidth, deckH: window.innerHeight,
       notes: notesOf(slides[i]),
@@ -2923,6 +2924,7 @@ PRESENTER_JS = r"""
       startedAt = Date.now();
       if (heldAt !== null) heldAt = startedAt;
       if (window.animatic.timer) window.animatic.timer.resetAll();
+      furthest = window.animatic.current() < window.animatic.count() ? window.animatic.current() : -1;
       push();
     }
     else if (d.type === "animatic-waypoint-resend" && window.animatic.waypoint) {
@@ -2954,6 +2956,20 @@ PRESENTER_JS = r"""
   }
   holdClock();
   window.animatic.addOnChange(holdClock);
+
+  // The furthest screen of the talk reached this run, so the presenter's
+  // contents can show where you left off after stepping back. Only the talk's
+  // own moves count: not the shelf, and not a quick-select jump or anything
+  // stepped through while one is out. Arriving on the first screen by a plain
+  // move starts it over (returning there from a jump does not); so does `t`.
+  function reach() {
+    var A = window.animatic, i = A.current();
+    if (i >= A.count() || A.jumped() || A.moveKind() === "jump") return;
+    if (i === 0 && A.moveKind() === "nav") furthest = 0;
+    else if (i > furthest) furthest = i;
+  }
+  reach();
+  window.animatic.addOnChange(reach);
 
   // Every arrival, including the ones the live module drives.
   window.animatic.addOnChange(push);
@@ -3273,7 +3289,10 @@ PRESENTER_UI_JS = r"""
     });
   }
 
-  // ---- still to come (key l): a compact list in place of next up --------------
+  // ---- contents (key l): the whole talk, one line per screen, in place of next up
+  // Screens already behind are dimmed, the current one is marked, and the list
+  // scrolls to it whenever the talk moves (not on every repaint, so a hand
+  // scrolling the list is not fought). The shelf is not listed: `/` finds it.
   var upcoming = el.upcoming;
   var listFrom = -1;
   function listOn() { return document.body.classList.contains("next-list"); }
@@ -3286,46 +3305,54 @@ PRESENTER_UI_JS = r"""
   function paintList() {
     if (!upcoming) return;
     upcoming.hidden = !listOn();
-    if (el["next-label"]) el["next-label"].textContent = listOn() ? "Still to come" : "Next up";
+    if (el["next-label"]) el["next-label"].textContent = listOn() ? "Contents" : "Next up";
     if (!listOn() || !state) return;
     var at = talkAt();
     upcoming.textContent = "";
-    var movement = null, k, c, li;
-    for (k = at + 1; at >= 0 && k < cues.length; k++) {
+    var movement = null, k, c, li, here = null;
+    // the furthest screen reached, marked only when it is ahead of where you are
+    var far = typeof state.furthest === "number" && state.furthest > at ? state.furthest : -1;
+    for (k = 0; at >= 0 && k < cues.length; k++) {
       c = cues[k];
       if (c.quick) continue;
-      if (c.movement !== movement) {
+      if (k === 0 || c.movement !== movement) {
         movement = c.movement;
-        var total = 0;
+        // a section's time left: what is planned after the current screen
+        var left = 0, last = k;
         for (var j = k; j < cues.length && cues[j].movement === movement; j++) {
-          if (!cues[j].quick) total += cues[j].secs || 0;
+          if (cues[j].quick) continue;
+          last = j;
+          if (j > at) left += cues[j].secs || 0;
         }
         li = document.createElement("li");
-        li.className = "up-movement";
+        li.className = "up-movement" + (last < at ? " is-past" : "");
         li.dataset.index = String(k);
         li.title = "Go to screen " + (k + 1);
         li.appendChild(span("up-title", c.movement_label || "Opening"));
-        li.appendChild(span("up-time", hms(Math.round(total))));
+        li.appendChild(span("up-time", last < at ? "done" : hms(Math.round(left))));
         upcoming.appendChild(li);
       }
       li = document.createElement("li");
-      li.className = "up-row";
+      li.className = "up-row" + (k < at ? " is-past" : k === at ? " is-current" : "")
+        + (k === far ? " is-furthest" : "");
       li.dataset.index = String(k);
       li.title = "Go to screen " + (k + 1);
+      if (k === at) { li.setAttribute("aria-current", "step"); here = li; }
+      if (k === far) li.title = "Furthest reached: go back to screen " + (k + 1);
       li.appendChild(span("up-num", String(k + 1)));
       li.appendChild(span("up-title", qCueTitle(c)));
-      var tag = [c.use || "", c.timer ? "timer" : ""].filter(Boolean).join(" \u00b7 ");
+      var tag = [k === far ? "left off" : "", c.use || "", c.timer ? "timer" : ""].filter(Boolean).join(" \u00b7 ");
       if (tag) li.appendChild(span("up-tag", tag));
       li.appendChild(span("up-time", hms(Math.round(c.secs || 0))));
       upcoming.appendChild(li);
     }
-    if (!upcoming.firstChild) {
-      li = document.createElement("li");
-      li.className = "up-movement";
-      li.textContent = "end of deck";
-      upcoming.appendChild(li);
+    if (at !== listFrom && here) {
+      listFrom = at;
+      // the current screen near the top, with a little of what is behind it
+      var prevRow = here.previousElementSibling;
+      var top = (prevRow || here).getBoundingClientRect().top;
+      upcoming.scrollTop += top - upcoming.getBoundingClientRect().top;
     }
-    if (at !== listFrom) { listFrom = at; upcoming.scrollTop = 0; }
   }
   // Clicking a row (or a section's heading row) moves the deck there, landing
   // at the screen's start the way a forward press does: a skip ahead, not a
@@ -3707,7 +3734,7 @@ PRESENTER_UI_JS = r"""
   var flipHead = layoutSwitch("head-bottom", "animatic-head-bottom", el.headpos, function (on) {
     if (el.headpos) el.headpos.textContent = on ? "⇵ header to top" : "⇵ header to bottom";
   });
-  // Still to come (key l) in place of next up.
+  // Contents (key l) in place of next up.
   var flipList = layoutSwitch("next-list", "animatic-next-list", el.list, paintList);
 
   // Text size of the current screen's notes only (next-up stays small).
@@ -4818,7 +4845,7 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <div class="presenter-pane-head">
 <h2 class="presenter-label" id="presenter-next-label">Next up</h2>
 <span class="presenter-tools">
-<button type="button" id="presenter-list" aria-label="list the screens still to come" title="List what is still to come, in place of next up (l)">&#9776;</button>
+<button type="button" id="presenter-list" aria-label="list the whole talk" title="Contents: the whole talk, in place of next up (l)">&#9776;</button>
 </span>
 </div>
 <p class="presenter-title" id="presenter-next-title"></p>

@@ -2,7 +2,7 @@
 
 Pressing **`s`** in the present view opens a second window with the speaker's side of
 the talk: the notes and stage notes for the current screen, previews of it and the
-next one (or a list of everything still to come), the screen number, any countdown,
+next one (or a contents list of the whole talk), the screen number, any countdown,
 the elapsed time, and how the talk stands against its length. Press `s` again, or
 close the window, to close it. The in-page notes panel is on **`n`**, for a one-screen
 room.
@@ -15,7 +15,7 @@ reveal's speaker view, with the speaker's side in a second window.
 | Surface | Keys |
 | --- | --- |
 | deck | arrows / space / PageUp / PageDown / Home / End to move, `w` re-sends the latest waypoint (a publishing build only), `s` presenter window, `n` in-page notes, `d` demo hookup panel, `v` size guide (the window against 1920×1080: how much wider or taller, green when exact, a dashed frame where HD ends in a larger window), `Escape` closes a panel (then, after a quick-select jump, returns) |
-| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `h` (or the footer button) moves the header to the bottom, also remembered, `l` (or the ☰ button) lists the screens still to come (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
+| presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `h` (or the footer button) moves the header to the bottom, also remembered, `l` (or the ☰ button) lists the whole talk, clickable (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
 | timer screens (either window) | `p` pause / resume, `0` reset and run, `+` / `=` add a minute, `-` take a minute off, `j` back to the screen that started a continued countdown (spec: Timer screens, Continued timers) |
 
 ## Timer reminder
@@ -76,16 +76,28 @@ cell's label shows the share of screens reached.
 - Once five planned minutes are behind you, and your pace differs from the plan by 10% or
   more, `your pace ≈ 21 min` says what the rest takes at that pace.
 
-## Still to come
+## Contents
 
-`l` (or the ☰ button) replaces the next-up pane with a one-line-per-screen list of the rest
-of the talk: number, title, `exercise` / `room` / `timer` marks and planned time, grouped by
-section with each section's time left. A screen with no heading is named by its shot's
-slug, else by the first line it shows, else by its kind (quick search results are named the
-same way). It is remembered per browser. Clicking a row moves the deck to that
-screen (a section's heading row goes to its first screen), landing at its start the way a
-forward press does; it is a skip ahead, not a quick-select jump, so `Escape` has nothing to
-return to.
+`l` (or the ☰ button) replaces the next-up pane with a one-line-per-screen list of the
+whole talk: number, title, `exercise` / `room` / `timer` marks and planned time, grouped
+by section. Screens already behind are dimmed and the current one is marked; whenever the
+talk moves the list scrolls so the current screen sits near the top, with the one before
+it showing. Each section's heading carries the time planned after the current screen
+(`done` once it is all behind). While out on a quick-select jump, the screen marked is the
+one `Escape` returns to. A screen with no heading is named by its shot's slug, else by the
+first line it shows, else by its kind (quick search results are named the same way). The
+shelf is not listed: `/` finds it. The choice is remembered per browser.
+
+When you have stepped back, the furthest screen reached this run is marked `left off`, so
+the place to return to is easy to find. The deck keeps it (closing and reopening this
+window loses nothing) and sends it as `furthest` in `animatic-state`. Only the talk's own
+moves count: not the shelf, and not a quick-select jump or what is stepped through while
+one is out. Arriving on the first screen by a plain move starts it over (coming back
+there from a jump does not), and so does `t`.
+
+Clicking a row moves the deck to that screen, back or forward (a section's heading row
+goes to its first screen), landing at its start. It is a plain move, not a quick-select
+jump, so `Escape` has nothing to return to.
 
 ## Quick select
 
@@ -231,7 +243,7 @@ than a set of fixed boxes:
      first, or, with the notes above the image (`f`), at the end of the text. It
      shrinks, down to the same 12vh, until the text fits;
    - `solo`: the current pane takes the whole window and next-up steps aside
-     (not while the "still to come" list is showing).
+     (not while the contents list is showing).
 
    Only a screen whose notes defeat all of these scrolls, and the probe reports
    the pixels when one does.

@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- In the presenter window's "still to come" list (`l`), clicking a screen's row (its
-  number or title) moves the deck there; a section's heading row goes to its first screen.
+- The presenter window's "still to come" list (`l`) is now a contents list of the
+  whole talk: past screens dimmed, the current one marked and scrolled to, each
+  section's time left (`done` once behind). Clicking a row (its number or title) moves
+  the deck there, back or forward; a section's heading row goes to its first screen.
+  After stepping back, the furthest screen reached is marked `left off`; landing on
+  screen 1 or pressing `t` starts it over.
 - `skills/animatic/SKILL.md`: a short skill for agents that write, check and build
   talks, with an example talkfile the test suite checks. The `docs` test suite fails
   when a flag, layout, role, CLI verb, tool option or the skill's example drifts

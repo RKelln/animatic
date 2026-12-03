@@ -1423,7 +1423,7 @@
   @media (prefers-reduced-motion: reduce) {
     .presenter-notes .flash { animation: none; }
   }
-  /* still to come (key l): one line per screen, in place of next up */
+  /* contents (key l): the whole talk, one line per screen, in place of next up */
   .presenter-upcoming {
     list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto;
     font-size: 0.82rem; line-height: 1.35; font-variant-numeric: tabular-nums;
@@ -1446,6 +1446,15 @@
   .presenter-upcoming li[data-index]:hover {
     background: color-mix(in srgb, var(--stage-ink) 10%, transparent);
   }
+  .presenter-upcoming .is-past { opacity: 0.45; }
+  .presenter-upcoming .is-current {
+    background: color-mix(in srgb, var(--stage-accent) 16%, transparent);
+    box-shadow: inset 3px 0 0 var(--stage-accent);
+  }
+  .presenter-upcoming .is-current .up-num { color: var(--stage-accent); }
+  /* the furthest screen reached, when you have stepped back from it */
+  .presenter-upcoming .is-furthest { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--stage-accent) 55%, transparent); }
+  .presenter-upcoming .is-furthest .up-num { color: var(--stage-accent); }
   body.next-list .presenter-pane-next > :is(.presenter-title, .preview, .presenter-notes) { display: none; }
 
   .presenter-panes {

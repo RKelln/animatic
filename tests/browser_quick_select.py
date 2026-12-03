@@ -32,7 +32,8 @@ Three runs:
      while it is open (every message the presenter posts is recorded), a result
      previews without navigating, Enter jumps, the status line names the section
      and the slide Esc returns to, and Esc closes the search before it returns;
-     clicking a row of the still-to-come list (l) moves the deck, without a jump.
+     the contents list (l) lists the whole talk and a click on a row moves the deck,
+     back or forward, without a jump.
 
 Needs chromium and ffmpeg (for two tiny clips); without chromium it exits 77,
 without ffmpeg the video asserts are skipped.
@@ -485,20 +486,49 @@ POPUP_DRIVER = r"""
       await wait(200);
       ok("and Esc goes back to it", A.current() === 7 && !A.jumped(), A.current());
 
-      // --- still to come (l): clicking a row moves the deck there, not a jump ---
-      A.go(0);
+      // --- contents (l): the whole talk; clicking a row moves the deck there, not a jump ---
+      A.go(0);          // screen 1 by a plain move: the furthest starts over
+      await wait(200);
+      A.go(2);
       await wait(300);
       pkey("l", D.body);
       await wait(100);
-      var upRows = D.querySelectorAll("#presenter-upcoming li.up-row");
-      ok("still-to-come lists the talk after screen 1, not the shelf", upRows.length === 7, upRows.length);
-      var row4 = Array.prototype.filter.call(upRows, function (r) { return r.querySelector(".up-num").textContent === "4"; })[0];
-      row4.querySelector(".up-title").click();
+      function upRows() { return D.querySelectorAll("#presenter-upcoming li.up-row"); }
+      function rowN(n) { return Array.prototype.filter.call(upRows(), function (r) { return r.querySelector(".up-num").textContent === String(n); })[0]; }
+      ok("the pane is labelled Contents", q("presenter-next-label").textContent === "Contents", q("presenter-next-label").textContent);
+      ok("contents lists the whole talk, not the shelf", upRows().length === 8, upRows().length);
+      ok("screens behind are past, the current one is marked",
+         rowN(1).classList.contains("is-past") && rowN(2).classList.contains("is-past") &&
+         rowN(3).classList.contains("is-current") && D.querySelectorAll("#presenter-upcoming .is-current").length === 1 &&
+         !rowN(4).classList.contains("is-past"));
+      rowN(5).querySelector(".up-title").click();
       await wait(300);
-      ok("clicking a row's title goes to that screen, and is not a jump", A.current() === 3 && !A.jumped(), A.current());
-      D.querySelector("#presenter-upcoming li.up-row .up-num").click();
+      ok("clicking a row's title goes forward to that screen, and is not a jump", A.current() === 4 && !A.jumped(), A.current());
+      ok("the mark follows", rowN(5).classList.contains("is-current") && rowN(3).classList.contains("is-past"));
+      rowN(2).querySelector(".up-num").click();
       await wait(300);
-      ok("clicking a row's number goes there too", A.current() === 4, A.current());
+      ok("clicking a past row's number goes back there", A.current() === 1 && !A.jumped(), A.current());
+      ok("the furthest screen reached is marked left off",
+         rowN(5).classList.contains("is-furthest") && /left off/.test(rowN(5).textContent) &&
+         D.querySelectorAll("#presenter-upcoming .is-furthest").length === 1, rowN(5).className);
+      pkey("/", D.body);
+      type("agent");
+      pkey("Enter", q("quick-input"));
+      await wait(300);
+      pkey("Escape", D.body);
+      await wait(300);
+      ok("a quick-select jump and return leave it alone", A.current() === 1 && rowN(5).classList.contains("is-furthest"),
+         A.current() + " " + rowN(5).className);
+      rowN(5).click();
+      await wait(300);
+      ok("back at the furthest screen there is no separate mark", D.querySelectorAll("#presenter-upcoming .is-furthest").length === 0);
+      rowN(2).click();
+      await wait(300);
+      D.querySelector("#presenter-upcoming li.up-movement").click();
+      await wait(300);
+      ok("a section's heading row goes to its first screen", A.current() === 0, A.current());
+      ok("arriving on screen 1 starts the furthest over", P.presenter.current().furthest === 0 &&
+         D.querySelectorAll("#presenter-upcoming .is-furthest").length === 0, P.presenter.current().furthest);
       pkey("l", D.body);
       await wait(100);
 
@@ -663,7 +693,7 @@ def main() -> int:
             print("skip  warm: no ffmpeg for the test clips")
         srv = serve(tmp)
         port = srv.server_address[1]
-        bad += report("presenter popup (http)", run_page(chromium, f"http://127.0.0.1:{port}/out/present/popup.html"))
+        bad += report("presenter popup (http)", run_page(chromium, f"http://127.0.0.1:{port}/out/present/popup.html", 25000))
         # the 12-row cap needs more than 12 matches: its own scratch deck
         many = tmp / "many"
         many.mkdir()
