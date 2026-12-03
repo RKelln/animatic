@@ -1241,6 +1241,16 @@ the screen.}
 - **Check 55** warns on a `{...}` directly under a prose line or never closed
   (both are spoken), and on the old `(Do: ...)` form, which is now an ordinary
   stage note.
+- **Writing one.** The reader is an agent mid-conversation: it has its own brief,
+  this note and the person's message, nothing else. Be clear and short.
+  - Lead with the trigger: "`plan` means: ...", or the step's purpose.
+  - Then what to do, in order, imperative. Name a skill or file; do not restate it.
+  - Say what done looks like, or what to check.
+  - Name a condition the agent can check ("if there is no `app` folder"), never a
+    setting ("at home", "in the room"); setting differences go in that setting's brief.
+  - Leave out how the words arrive (typed, pasted), the spoken script, and rules
+    the agent's brief already holds.
+  - A note only the presented talk needs goes on a `live` screen.
 
 ### Receipts
 
@@ -1553,6 +1563,17 @@ minutes in the room)`. The content is not repeated: the home page carries it.
 Room screens and `agent-export: skip` sections make no part. The export refuses,
 as the web export does, to write a local filesystem path; frontmatter
 `web-allow:` clears one.
+
+**Parts only.** `python3 tools/agent-export.py <talk.md> <out.md> --parts-only
+[--include-room]` writes only the parts, for an agent that already has its own
+brief, such as an agent beside each person while the talk is presented: a
+`# <title>: the hands-on parts` line, one italic line saying what the file is and
+that the agent's own instructions win, then the `### <N>. <heading>` parts in
+short form: each `**Exercise:**` instruction and the screen's typed lines, with no
+screen text, spoken text or timer (the agent's own brief carries the rest). No core, urls or `agent:` block are needed. `--include-room` also makes a
+part of each `{...}` instruction on a room screen (a `live` screen, or `live` with
+`do`), so an instruction meant only for the presented talk is written on a room
+screen. It is refused without `--parts-only`. (See "Agent instructions", "Writing one".)
 
 ### Determinism
 

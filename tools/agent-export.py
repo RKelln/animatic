@@ -5,6 +5,11 @@ can follow to run the hands-on parts of a workshop at home, beside the home page
 
     python3 tools/agent-export.py <talk.md> <out.md> --core <core.md> \\
         --page-url <url> [--home-url <url>] [--reading-url <url>]
+    python3 tools/agent-export.py <talk.md> <out.md> --parts-only [--include-room]
+
+`--parts-only` writes only "The hands-on parts", under a title line, for an agent
+that already has its own brief (an agent beside the presented talk);
+`--include-room` adds the `{...}` instructions on room (`live`) screens.
 
 The file is: a header, the shared core (verbatim, minus its leading HTML
 comment), `## This workshop` (goal, practice person, their own, skills to keep, keep using it), `## Get the
@@ -99,19 +104,50 @@ def export(talk_path: Path, core_path: Path, page_url: str, reading_url: str = "
     return text, warnings, allowed
 
 
+def export_parts(talk_path: Path, include_room: bool = False):
+    """Only the hands-on parts, for an agent that already has its own brief: a
+    title line, one line saying what the file is, then `### N. <heading>` parts.
+    Return (text, warnings, allowed)."""
+    talk = talkparse.build_talk(talk_path)
+    meta = talk.meta
+    title = str(meta.get("title") or talk_path.parent.name)
+    out = [f"# {title}: the hands-on parts", "",
+           "*What each hands-on step of the talk is for, in the order it is presented: the "
+           "instruction for the agent and the lines the person is asked to type. "
+           "Where your own instructions say otherwise, they win.*", ""]
+    for card in exercises.collect(talk, include_room=include_room):
+        out += [f"### {card.title}", ""]
+        for para in card.brief():
+            out += [para, ""]
+    text = "\n".join(out).rstrip() + "\n"
+    allowed = [str(x) for x in (meta.get("web-allow") or [])]
+    return text, [], allowed
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("talkfile")
     ap.add_argument("out")
-    ap.add_argument("--core", required=True, help="the shared core file")
-    ap.add_argument("--page-url", required=True)
+    ap.add_argument("--core", help="the shared core file (required unless --parts-only)")
+    ap.add_argument("--page-url", help="the workshop page (required unless --parts-only)")
+    ap.add_argument("--parts-only", action="store_true",
+                    help="write only the hands-on parts, for an agent that has its own brief")
+    ap.add_argument("--include-room", action="store_true",
+                    help="also make parts of the `{...}` instructions on room (`live`) screens")
     ap.add_argument("--reading-url", default="", help="optional: the full reading copy")
     ap.add_argument("--home-url", default="", help="where the home page is published")
     ap.add_argument("--allow", action="append", default=[], metavar="TEXT",
                     help="a local-path string cleared to appear (also frontmatter `web-allow:`)")
     a = ap.parse_args()
-    text, warnings, allowed = export(Path(a.talkfile).resolve(), Path(a.core),
-                                     a.page_url, a.reading_url, a.home_url)
+    if a.parts_only:
+        text, warnings, allowed = export_parts(Path(a.talkfile).resolve(), a.include_room)
+    else:
+        if not (a.core and a.page_url):
+            ap.error("--core and --page-url are required unless --parts-only")
+        if a.include_room:
+            ap.error("--include-room goes with --parts-only: the home export has no room")
+        text, warnings, allowed = export(Path(a.talkfile).resolve(), Path(a.core),
+                                         a.page_url, a.reading_url, a.home_url)
     for w in warnings:
         print(f"warn      : {w}", file=sys.stderr)
     bad = [m for m in LOCAL_PATH_RE.findall(text)

@@ -89,6 +89,16 @@ class Card:
     def title(self) -> str:
         return f"{self.number}. {self.heading}"
 
+    def typed_lines(self) -> list:
+        """The screen's typed lines (a quote that is one code span), as written."""
+        return [ln for ln in self.screen_text.split("\n\n")
+                if re.fullmatch(r"> `[^`\n]+`", ln.strip())]
+
+    def brief(self) -> list:
+        """The short form, for an agent that has its own brief: the instruction(s)
+        and the lines to type; no screen text or spoken text."""
+        return [f"**Exercise:** {n}" for n in self.notes] + self.typed_lines()
+
     def instructions(self) -> list:
         """What the agent needs to know: the instruction(s), screen text, spoken text, timer."""
         body = [f"**Exercise:** {n}" for n in self.notes]
@@ -107,21 +117,26 @@ def skipped_screens(talk) -> set:
     return {s.idx for s in talk.screens if section_skipped(s)}
 
 
-def collect(talk) -> list:
-    """Every hands-on part, in page order."""
+def collect(talk, include_room: bool = False) -> list:
+    """Every hands-on part, in page order.  With include_room, a room screen's
+    `{...}` instructions are parts too (one per instruction, as on a content
+    screen), for an agent working beside the presented talk."""
     moves = {m.index: m.title for m in talk.movements}
     cards = []
     for s in talk.screens:
-        if section_skipped(s) or render.is_black_screen(s) or s.room_only:
+        if section_skipped(s) or render.is_black_screen(s):
+            continue
+        if s.room_only and not include_room:
             continue
         heading = render.screen_title(s) or moves.get(s.movement) or "step"
         say = render.screen_script(s)
-        if s.exercise:
+        if s.exercise and not s.room_only:
             minutes = (max(1, round(s.timer[0] / 60))
                        if s.timer is not None and s.timer_parent is None else None)
             cards.append(Card(s.idx, len(cards) + 1, "do", heading, list(s.agent_notes), say,
                               screen_body(s), minutes))
         else:
             for note in s.agent_notes:
-                cards.append(Card(s.idx, len(cards) + 1, "note", heading, [note], say))
+                cards.append(Card(s.idx, len(cards) + 1, "note", heading, [note], say,
+                                  screen_body(s)))
     return cards

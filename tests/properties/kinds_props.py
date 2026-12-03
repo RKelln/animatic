@@ -263,6 +263,32 @@ def check(errors: list) -> None:
             if needle in txt:
                 err(errors, f"kinds: agent export carries {needle!r}")
 
+        # --parts-only: just the parts, no core or urls; --include-room adds a room
+        # screen's `{...}`; --include-room alone (the home export) is refused
+        rt = tmp / "room.md"
+        rt.write_text(
+            '---\ntitle: "Room"\n---\n<!-- shot -->\n\n# Room\n\nHello.\n\n'
+            '<!-- shot: live -->\n### Ready\n\n> `hi`\n\n{`hi` is a readiness check.}\n\n'
+            '<!-- shot: do -->\n### Try\n\n> `go`\n\nType go.\n\n{`go` starts the step.}\n', encoding="utf-8")
+        tool = [sys.executable, str(REPO / "tools" / "agent-export.py"), str(rt)]
+        r1 = subprocess.run(tool + [str(tmp / "p1.md"), "--parts-only"], capture_output=True, text=True)
+        r2 = subprocess.run(tool + [str(tmp / "p2.md"), "--parts-only", "--include-room"],
+                            capture_output=True, text=True)
+        p1 = (tmp / "p1.md").read_text() if r1.returncode == 0 else ""
+        p2 = (tmp / "p2.md").read_text() if r2.returncode == 0 else ""
+        if (not p1.startswith("# Room: the hands-on parts\n") or re.search(r"^## ", p1, flags=re.M)
+                or re.findall(r"^### (.*)$", p1, flags=re.M) != ["1. Try"]
+                or "**Exercise:** `go` starts the step." not in p1 or "readiness" in p1):
+            err(errors, f"kinds: --parts-only {r1.returncode} {r1.stderr[:200]} {p1[:300]!r}")
+        if (re.findall(r"^### (.*)$", p2, flags=re.M) != ["1. Ready", "2. Try"]
+                or "**Exercise:** `hi` is a readiness check." not in p2):
+            err(errors, f"kinds: --include-room {r2.returncode} {r2.stderr[:200]} {p2[:300]!r}")
+        r3 = subprocess.run(tool + [str(tmp / "p3.md"), "--core", str(core), "--page-url", URL_PAGE,
+                                    "--include-room"], capture_output=True, text=True)
+        r4 = subprocess.run(tool + [str(tmp / "p4.md")], capture_output=True, text=True)
+        if r3.returncode == 0 or r4.returncode == 0:
+            err(errors, "kinds: --include-room without --parts-only, or no --core, was not refused")
+
         # --home-url and --reading-url are optional
         r = subprocess.run([sys.executable, str(REPO / "tools" / "agent-export.py"), str(talk_md),
                             str(tmp / "min.md"), "--core", str(core), "--page-url", URL_PAGE],

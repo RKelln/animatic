@@ -173,6 +173,7 @@ REGISTER = [
     (53, "a screen with both `live` (room only) and `do` (exercise) flags: it is a room screen and the agent export leaves it out; pick one", WARNING, "implemented: check.py"),
     (54, "`layout=link` on a screen with no link on its own paragraph or quote: there is no address to show or encode, and the screen is laid out as usual", WARNING, "implemented: check.py + render.py"),
     (55, "an agent instruction that would be missed: an old `(Do: ...)` note, or a `{...}` that is read as spoken text (directly under a prose line, or never closed); write it as `{...}` on its own paragraph", WARNING, "enforced: talkparse.py"),
+    (56, "a `do` screen whose typed line is a short command (three words or fewer, not a web address) and that has no `{...}` instruction: an agent helping the person sees the word but not what it is for", WARNING, "implemented: check.py"),
 ]
 
 DEFERRED = {
@@ -1035,6 +1036,41 @@ def check_53_live_and_do(talk, resolver, report: Report) -> None:
                        line=sh.line, screen=s.idx)
 
 
+SHORT_COMMAND_WORDS = 3
+
+
+def short_typed_lines(screen) -> list:
+    """A screen's typed lines (a quote that is one code span) that are short
+    commands: three words or fewer, and not a web address."""
+    out = []
+    for b in screen.blocks:
+        if b.kind != "quote" or not render.TYPE_IN_RE.match((b.text or "").strip()):
+            continue
+        if render.type_in_url(b.text) is not None:
+            continue
+        inner = b.text.strip()[1:-1].strip()
+        if inner and len(inner.split()) <= SHORT_COMMAND_WORDS:
+            out.append(inner)
+    return out
+
+
+def check_56_command_without_instruction(talk, resolver, report: Report) -> None:
+    """A short word to type on an exercise screen is a command the agent must
+    know; a sentence to paste explains itself.  A `{...}` on the screen says
+    what the word is for, and it reaches every agent export."""
+    import exercises
+    for s in talk.screens:
+        if not s.exercise or s.room_only or s.agent_notes or exercises.section_skipped(s):
+            continue
+        words = short_typed_lines(s)
+        if words:
+            report.add(56, WARNING,
+                       f"`do` screen types {', '.join(repr(w) for w in words)} but has no "
+                       f"{{...}} saying what it is for: an agent helping the person sees only "
+                       f"the word (spec: Agent instructions)",
+                       line=s.shots[0].line if s.shots else None, screen=s.idx)
+
+
 def check_54_link_without_address(talk, resolver, report: Report) -> None:
     """`layout=link` shows the screen's link and its QR code; with no such
     line it has nothing to show (the build says so too)."""
@@ -1329,6 +1365,7 @@ def run_checks(talk, resolver, source_text: str,
     check_52_reveal_on_continuation(talk, resolver, report)
     check_53_live_and_do(talk, resolver, report)
     check_54_link_without_address(talk, resolver, report)
+    check_56_command_without_instruction(talk, resolver, report)
     surface_parse_errors(talk, resolver, report)
     check_5_deck_slug_collisions(list(extra_files), report)
     if cues_path is not None:
