@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Slide titles that wrap split into even lines (`text-wrap: balance`), so no
+  word is left alone on the last line.
+- `v` in the deck shows a size guide: the window's size against 1920×1080, how
+  much wider or taller it needs to be (green when exact), and a dashed frame
+  where HD ends when the window is larger. For rehearsing in an HD-sized window.
+
 - In the presenter window, when long notes flow into two columns the current
   slide preview takes its place in one of them instead of spanning both: first,
   or last with the notes above the image (`f`).

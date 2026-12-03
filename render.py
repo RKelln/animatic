@@ -4222,6 +4222,53 @@ DEBUG_JS = r"""
 """
 
 
+SIZE_JS = r"""
+(function () {
+  "use strict";
+  // Size guide on `v`: the window's size in CSS pixels against a 1920x1080
+  // projector, for rehearsing in an HD-sized window on a bigger monitor (a
+  // page cannot resize the window it lives in). The readout says how far off
+  // each side is and turns green on the exact size; when the window is larger,
+  // a dashed frame from the top-left corner marks where 1920x1080 ends.
+  var W = 1920, H = 1080;
+  var box = document.getElementById("size-guide");
+  var frame = document.getElementById("size-frame");
+  if (!box || !frame) return;
+  function side(have, want, grow, shrink) {
+    var d = want - have;
+    return d === 0 ? "" : (d > 0 ? grow + " " + d : shrink + " " + (-d));
+  }
+  function paint() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var todo = [side(w, W, "wider by", "narrower by"),
+                side(h, H, "taller by", "shorter by")].filter(Boolean);
+    var hd = todo.length === 0;
+    box.classList.toggle("hd", hd);
+    box.textContent = w + " × " + h +
+      (hd ? "  ·  HD" : "  ·  for HD: " + todo.join(", ")) +
+      (window.devicePixelRatio !== 1 ? "  ·  zoom/scale " +
+        Math.round(window.devicePixelRatio * 100) / 100 + "x" : "");
+    frame.hidden = hd || (w < W && h < H);
+    frame.style.width = Math.min(W, w) + "px";
+    frame.style.height = Math.min(H, h) + "px";
+  }
+  function toggle() {
+    var opening = !box.classList.contains("open");
+    box.classList.toggle("open", opening);
+    frame.classList.toggle("open", opening);
+    if (opening) paint();
+  }
+  window.addEventListener("resize", function () {
+    if (box.classList.contains("open")) paint();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "v" || e.key === "V") { e.preventDefault(); toggle(); }
+  });
+})();
+"""
+
+
 MEDIA_JS = r"""
 (function () {
   "use strict";
@@ -4598,6 +4645,8 @@ def render_present(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <div class="media-bar"><span id="media-summary"></span><button type="button" id="media-load-all" class="hookup-button">Load all</button></div>
 <ol class="media-list" id="media-list"></ol>
 </aside>
+<div class="size-frame" id="size-frame" hidden></div>
+<p class="size-guide" id="size-guide" aria-live="polite"></p>
 <p class="deck-status" id="deck-status" role="status" aria-live="polite"></p>
 {hookup}<script>
 {PAGER_JS}
@@ -4610,6 +4659,9 @@ def render_present(talk: Talk, resolver: MediaResolver, out_dir: Path,
 </script>
 <script>
 {MEDIA_JS}
+</script>
+<script>
+{SIZE_JS}
 </script>
 {live_script}</body>
 </html>

@@ -14,7 +14,7 @@ reveal's speaker view, with the speaker's side in a second window.
 
 | Surface | Keys |
 | --- | --- |
-| deck | arrows / space / PageUp / PageDown / Home / End to move, `w` re-sends the latest waypoint (a publishing build only), `s` presenter window, `n` in-page notes, `d` demo hookup panel, `Escape` closes a panel (then, after a quick-select jump, returns) |
+| deck | arrows / space / PageUp / PageDown / Home / End to move, `w` re-sends the latest waypoint (a publishing build only), `s` presenter window, `n` in-page notes, `d` demo hookup panel, `v` size guide (the window against 1920×1080: how much wider or taller, green when exact, a dashed frame where HD ends in a larger window), `Escape` closes a panel (then, after a quick-select jump, returns) |
 | presenter window | arrows / space to move the deck, `w` re-sends the latest waypoint (a deck built with `ANIMATIC_WAYPOINT_TOKEN` only: see below), `/` quick select (see below), `Escape` returns from a quick-select jump, `f` (or the ⇅ button) puts the notes above the slide image instead of below, remembered per browser, `h` (or the footer button) moves the header to the bottom, also remembered, `l` (or the ☰ button) lists the screens still to come (see below), `[` / `]` (or the A− / A+ buttons) shrink / grow the current screen's notes text, also remembered, `s` closes the window, `t` (or the restart button) restarts elapsed time and every `[Timer]` |
 | timer screens (either window) | `p` pause / resume, `0` reset and run, `+` / `=` add a minute, `-` take a minute off, `j` back to the screen that started a continued countdown (spec: Timer screens, Continued timers) |
 
