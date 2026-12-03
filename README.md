@@ -199,7 +199,9 @@ script. [docs/waypoints.md](docs/waypoints.md) gives the contract they must meet
 
 ## For coding agents
 
-Read `AGENTS.md` first (`CLAUDE.md` is a symlink to it) or `llms.txt`. The talkfile
+To write or edit talks, give your agent `skills/animatic/SKILL.md` (link it into
+your talks repo's `.claude/skills/`); `skills/reading-copy/SKILL.md` makes one talk
+fit to publish. To work on animatic itself, read `AGENTS.md` first (`CLAUDE.md` is a symlink to it) or `llms.txt`. The talkfile
 format is the stable contract ([docs/format-spec-v1.md](docs/format-spec-v1.md)); the
 code behind it is expected to change. `python3 check.py <talkfile> --strict` is the
 quickest way to verify a talkfile you have edited, and `python3 tests/run.py`

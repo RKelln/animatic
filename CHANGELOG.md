@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `skills/animatic/SKILL.md`: a short skill for agents that write, check and build
+  talks, with an example talkfile the test suite checks. The `docs` test suite fails
+  when a flag, layout, role, CLI verb, tool option or the skill's example drifts
+  from the code.
+- `tools/agent-export.py --parts-only` writes only the hands-on parts in short form
+  (each `{...}` instruction and the screen's typed lines), for an agent that has its
+  own brief beside a presented talk; `--include-room` adds the `{...}` notes on `live`
+  screens. Check 56 warns on a `do` screen whose short typed command has no `{...}`
+  saying what it is for. The spec's "Agent instructions" says how to write one.
 - Slide titles that wrap split into even lines (`text-wrap: balance`), so no
   word is left alone on the last line.
 - `v` in the deck shows a size guide: the window's size against 1920×1080, how

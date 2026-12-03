@@ -31,6 +31,10 @@ missing browser exit 77 (skipped), they do not fail.
   importable plumbing they call.
 - `templates/`: `cards.yaml`, `gen-log.md`, `style.md` as new decks inherit them.
 - `docs/`: the format spec and feature docs (`format-spec-v1.md` is normative).
+- `skills/`: agent skills for people *using* animatic. `skills/animatic/SKILL.md` is how
+  to write, check and build a talk (the short form of the spec, with a tested example);
+  `skills/reading-copy/SKILL.md` makes one talk fit to publish. Content repos symlink
+  them into their `.claude/skills/`.
 - `themes/`: CSS tokens and the two themes. `tests/README.md` explains the test layers.
 
 ## Commands (verify, don't assume)
@@ -49,15 +53,16 @@ missing browser exit 77 (skipped), they do not fail.
     python3 build.py <talkfile> --quick-sections DIR   # trial-build with a quick-select shelf (docs/quick-select.md)
     python3 tools/handout-pdf.py <talkfile> <out.pdf> [--figures full|80%]   # handout PDF (see docs/reference.md)
     python3 tools/agent-export.py <talkfile> <out.md> --core <core.md> --page-url URL --home-url URL   # plain-text file: the hands-on parts, for a coding agent beside the home page
+    python3 tools/agent-export.py <talkfile> <out.md> --parts-only [--include-room]   # only the hands-on parts, for an agent with its own brief beside the presented talk
     python3 tools/web-export.py --home <talkfile> <out-dir> --agent-url URL --coding-agent-url URL    # home page: do screens in place, Copy buttons, setup card
     python3 tools/contact-sheet.py <talkfile> <sheet.png> [--theme T] [--only 5-9]   # every slide as one thumbnail sheet, for styling review (examples/specimens/)
     python3 tools/timing-report.py <talkfile> [--dur 2h] [--wpm N] [--screens] [--json]   # how long it runs, by movement, timer and screen
     python3 tools/shorten-includes.py [PATH ...] [--write]   # rewrite `../_sections/x.section.md` includes to the bare section name (proves each rewrite; no PATH = corpus roots)
     python3 build.py --corpus                      # every deck under corpus.yaml roots
     python3 check.py <talkfile> [--strict] [--cues out/cues.json]
-    python3 check.py --register                    # the canonical check register (1-55)
+    python3 check.py --register                    # the canonical check register (1-56)
     python3 check.py --corpus [ROOT] --strict      # warnings become deck failures
-    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 75  failed: 0"
+    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 76  failed: 0"
     python3 tests/browser_waypoint.py              # real-browser test for waypoints (exit 77: no chromium)
     python3 tests/browser_quick_select.py          # real-browser test for quick select (exit 77: no chromium)
     python3 tests/browser_specimens.py [DECK ...]  # clip check: every specimen deck, both themes, four window sizes; no slide clipped or on the edge (exit 77: no chromium)
@@ -67,6 +72,23 @@ missing browser exit 77 (skipped), they do not fail.
 a content root. Builds are deterministic — re-running rebuilds identical bytes.
 
 ## Rules
+
+- **Docs and the skill change with the code, in the same commit.** A change an author
+  or a deck can see (grammar, a flag, layout, role, check, CLI verb or option, tool,
+  output) is not done until the places that describe it say so:
+  - `docs/format-spec-v1.md` for anything in the talkfile format or `cues.json`;
+    `docs/features.md`, `docs/reference.md` or the feature's own doc for the rest;
+  - `skills/animatic/SKILL.md` when it changes how a talk is written, checked or built
+    (keep it short: add a line or a table row and point at the spec section; its
+    example talk must still pass `check --strict`), and `skills/reading-copy/SKILL.md`
+    when it changes what the handout or web page prints;
+  - this file's Commands list, the README's tables and `llms.txt` when a command, tool or
+    doc is added, renamed or removed; `CHANGELOG.md` for anything an author notices.
+  `tests/properties/docs_props.py` (the `docs` suite) fails when a flag, layout or role is
+  missing from the spec or the skill, a CLI verb from AGENTS.md, README or reference, a
+  tool or its option from AGENTS.md and `docs/`, the check range here is stale, or the
+  skill's example stops passing. It cannot see a changed *meaning*: reread the skill's
+  lines about what you changed.
 
 - **A feature that shows on a slide gets a specimen screen.** The specimen decks in
   `examples/specimens/` (`hero/` for `fit=hero`, `plain/` for everything else) hold one

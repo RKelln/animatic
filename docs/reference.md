@@ -167,12 +167,19 @@ working` in the frontmatter opts a draft copy back in.
 ## Agent export
 
     python3 tools/agent-export.py <talkfile> <out.md> --core <core.md> --page-url URL [--home-url URL] [--reading-url URL]
+    python3 tools/agent-export.py <talkfile> <out.md> --parts-only [--include-room]
 
 One plain-text file that a person's own coding agent can follow to run the hands-on
 parts of a workshop at home, beside the home page above: the shared core file, the
 talk's `agent:` frontmatter, and one section per `do` screen or `{...}` instruction.
 Like the web export, it refuses to write a local path. Spec: "Home page and agent
 export".
+
+`--parts-only` writes only the parts, in short form (each `{...}` instruction and the
+screen's typed lines), for an agent that already has its own brief: an agent beside each
+person while the talk is presented. It needs no core, urls or `agent:` block.
+`--include-room` also makes a part of each `{...}` on a `live` screen, which is where a
+note only the presented talk needs belongs. Spec: "Agent instructions" ("Writing one").
 
 ## Timing report
 

@@ -217,6 +217,12 @@ One command, one exit code:
   - `check_props` — every fixture is run through `check.check_file` (the
     per-deck seam) with the built cues.json, with and without --strict,
     so the artifact assertions (checks 17 and 18) fire per fixture.
+- `properties/docs_props.py` (the `docs` suite, run once, not per fixture) — the docs
+  and `skills/animatic/SKILL.md` keep up with the code: every shot flag, layout and
+  role is named in the spec and the skill; every `animatic` verb in AGENTS.md, README
+  and docs/reference.md; AGENTS.md's check range ends at the last check; every tool and
+  `--option` is named in AGENTS.md or `docs/` (its `KNOWN_GAPS` list only shrinks);
+  the skill's example talkfile passes `check --strict`.
 - `run.py` — per fixture profile: build twice into temp dirs and require the
   trees byte-identical (determinism, spec §8; `nav.json` rides this tree
   hash); diff the two golden layers; run the six property modules. Exit 0

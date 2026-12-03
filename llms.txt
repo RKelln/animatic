@@ -5,6 +5,7 @@
 Start with the README, then the format spec. The talkfile format is the stable contract; the code behind it changes.
 
 - [README](README.md): what it is, install, quick start, commands
+- [Animatic skill](skills/animatic/SKILL.md): how an agent writes, checks and builds a talk, in one page
 - [AGENTS.md](AGENTS.md): setup, commands, and rules for coding agents working in this repo
 - [Talkfile format v1](docs/format-spec-v1.md): the normative grammar
 - [Tour deck](examples/tour/talk.md): a four-minute talk about Animatic, written in Animatic
