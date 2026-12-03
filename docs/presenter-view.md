@@ -82,8 +82,10 @@ cell's label shows the share of screens reached.
 of the talk: number, title, `exercise` / `room` / `timer` marks and planned time, grouped by
 section with each section's time left. A screen with no heading is named by its shot's
 slug, else by the first line it shows, else by its kind (quick search results are named the
-same way). It is remembered per browser. The list is for
-reading; clicking it does not move the deck.
+same way). It is remembered per browser. Clicking a row moves the deck to that
+screen (a section's heading row goes to its first screen), landing at its start the way a
+forward press does; it is a skip ahead, not a quick-select jump, so `Escape` has nothing to
+return to.
 
 ## Quick select
 

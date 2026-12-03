@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In the presenter window's "still to come" list (`l`), clicking a screen's row (its
+  number or title) moves the deck there; a section's heading row goes to its first screen.
 - `skills/animatic/SKILL.md`: a short skill for agents that write, check and build
   talks, with an example talkfile the test suite checks. The `docs` test suite fails
   when a flag, layout, role, CLI verb, tool option or the skill's example drifts

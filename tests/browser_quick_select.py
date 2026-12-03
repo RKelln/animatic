@@ -31,7 +31,8 @@ Three runs:
      query lists the shelf sections, typing and navigation keys reach nothing
      while it is open (every message the presenter posts is recorded), a result
      previews without navigating, Enter jumps, the status line names the section
-     and the slide Esc returns to, and Esc closes the search before it returns.
+     and the slide Esc returns to, and Esc closes the search before it returns;
+     clicking a row of the still-to-come list (l) moves the deck, without a jump.
 
 Needs chromium and ffmpeg (for two tiny clips); without chromium it exits 77,
 without ffmpeg the video asserts are skipped.
@@ -483,6 +484,23 @@ POPUP_DRIVER = r"""
       pkey("Escape", D.body);
       await wait(200);
       ok("and Esc goes back to it", A.current() === 7 && !A.jumped(), A.current());
+
+      // --- still to come (l): clicking a row moves the deck there, not a jump ---
+      A.go(0);
+      await wait(300);
+      pkey("l", D.body);
+      await wait(100);
+      var upRows = D.querySelectorAll("#presenter-upcoming li.up-row");
+      ok("still-to-come lists the talk after screen 1, not the shelf", upRows.length === 7, upRows.length);
+      var row4 = Array.prototype.filter.call(upRows, function (r) { return r.querySelector(".up-num").textContent === "4"; })[0];
+      row4.querySelector(".up-title").click();
+      await wait(300);
+      ok("clicking a row's title goes to that screen, and is not a jump", A.current() === 3 && !A.jumped(), A.current());
+      D.querySelector("#presenter-upcoming li.up-row .up-num").click();
+      await wait(300);
+      ok("clicking a row's number goes there too", A.current() === 4, A.current());
+      pkey("l", D.body);
+      await wait(100);
 
       var bad = types().filter(function (t) { return ["animatic-restart-clock", "animatic-timer", "animatic-reload-media"].indexOf(t) >= 0; });
       ok("no clock, timer or reload message was sent in the whole run", bad.length === 0, bad.join(","));

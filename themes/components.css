@@ -1442,6 +1442,10 @@
   }
   .presenter-upcoming .up-tag { color: var(--stage-accent); font-size: 0.85em; }
   .presenter-upcoming .up-time { color: var(--stage-muted); }
+  .presenter-upcoming li[data-index] { cursor: pointer; border-radius: 0.2em; }
+  .presenter-upcoming li[data-index]:hover {
+    background: color-mix(in srgb, var(--stage-ink) 10%, transparent);
+  }
   body.next-list .presenter-pane-next > :is(.presenter-title, .preview, .presenter-notes) { display: none; }
 
   .presenter-panes {

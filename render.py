@@ -3302,12 +3302,16 @@ PRESENTER_UI_JS = r"""
         }
         li = document.createElement("li");
         li.className = "up-movement";
+        li.dataset.index = String(k);
+        li.title = "Go to screen " + (k + 1);
         li.appendChild(span("up-title", c.movement_label || "Opening"));
         li.appendChild(span("up-time", hms(Math.round(total))));
         upcoming.appendChild(li);
       }
       li = document.createElement("li");
       li.className = "up-row";
+      li.dataset.index = String(k);
+      li.title = "Go to screen " + (k + 1);
       li.appendChild(span("up-num", String(k + 1)));
       li.appendChild(span("up-title", qCueTitle(c)));
       var tag = [c.use || "", c.timer ? "timer" : ""].filter(Boolean).join(" \u00b7 ");
@@ -3323,6 +3327,15 @@ PRESENTER_UI_JS = r"""
     }
     if (at !== listFrom) { listFrom = at; upcoming.scrollTop = 0; }
   }
+  // Clicking a row (or a section's heading row) moves the deck there, landing
+  // at the screen's start the way a forward press does: a skip ahead, not a
+  // quick-select jump, so there is no place for Esc to return to.
+  if (upcoming) upcoming.addEventListener("click", function (e) {
+    var row = e.target.closest && e.target.closest("li[data-index]");
+    if (!row) return;
+    var idx = Number(row.dataset.index);
+    if (isFinite(idx)) post({ type: "animatic-go", index: idx });
+  });
 
   // The current screen's countdown (state comes from the deck: mode, end time,
   // time left, duration). The arithmetic is local, from the same wall clock,
