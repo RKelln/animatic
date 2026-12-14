@@ -204,6 +204,13 @@
   }
   .animatic-slide.black-beat .screen-body { background: transparent; }
 
+  /* text the author marked **bold** on a slide stands out in the accent colour.
+     :where() keeps this at element weight, so any component that styles its own
+     <strong> (credits, titles) still wins. A theme may set --stage-strong. */
+  :where(.animatic-slide .screen-body) strong {
+    color: var(--stage-strong, var(--stage-accent));
+  }
+
   /* text over any image must stay legible: theme supplies the glow */
   .slide-title {
     color: var(--stage-ink);
