@@ -96,6 +96,11 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--inert", action="store_true",
                     help="publish no waypoints whatever the token sources say: a "
                          "deck safe to hand out (implies --allow-inert)")
+    ap.add_argument("--no-fit-check", action="store_true",
+                    help="skip the fit check: after a build, the present view is loaded in "
+                         "headless Chromium at 1920x1080 and 1280x720 and every slide whose "
+                         "text is clipped is a warning (fitcheck.py). Skipped under --watch "
+                         "and when no Chromium is installed")
     ap.add_argument("--watch", action="store_true",
                     help="stay running and rebuild whenever the talkfile, a "
                          "file beside it, its media/ dir or the remap changes; "
@@ -379,6 +384,17 @@ def build(talk_path: Path, args) -> int:
             total = sum(len(ref.steps) for _, ref in steppers)
             say(f"steps     : {len(steppers)} stepper screen(s), {total} step(s) "
                   f"(-v names them)")
+    if not getattr(args, "no_fit_check", False) and not getattr(args, "watch", False):
+        import fitcheck
+        results = fitcheck.check(out)
+        if results is None:
+            say("fit       : skipped, no Chromium found")
+        else:
+            bad = fitcheck.problems(results, fitcheck.load_cues(out))
+            warns += [f"fit: {line}; shorten it" for line in bad]
+            if not bad:
+                say("fit       : every slide fits at " +
+                    " and ".join(f"{w}x{h}" for w, h in results))
     for w in warns + list(talk.warnings):
         print(f"warn      : {w}")   # warnings are never quiet: they are problems
     final = Path(args.replaces).expanduser() if getattr(args, "replaces", None) \

@@ -1945,6 +1945,32 @@ def corpus_main(root: Optional[str] = None, *, strict: bool = False) -> int:
     return run_corpus(usable, strict=strict, label=label)
 
 
+def fit_report(talk_path: Path, strict: bool = False) -> bool:
+    """`--fit`: build the talk into a temporary folder and run the fit check at every
+    window size. Prints one warning per clipped slide; True when that should fail the
+    run (only under --strict, like any warning)."""
+    import subprocess, tempfile
+    import fitcheck
+    if not fitcheck.chromium_path():
+        print("fit      : skipped, no Chromium found")
+        return False
+    with tempfile.TemporaryDirectory(prefix="animatic-fit-") as tmp:
+        b = subprocess.run([sys.executable, str(Path(__file__).with_name("build.py")),
+                            str(talk_path), "--out", tmp, "-q", "--no-fit-check",
+                            "--link-media", "--allow-inert", "--inert"],
+                           capture_output=True, text=True)
+        if b.returncode != 0:
+            print(f"warning  fit: the build failed, so nothing was measured\n{b.stdout}{b.stderr}")
+            return strict
+        results = fitcheck.check(Path(tmp), fitcheck.ALL_SIZES)
+        bad = fitcheck.problems(results, fitcheck.load_cues(Path(tmp)))
+    for line in bad:
+        print(f"warning  fit {line}; shorten it")
+    sizes = ", ".join(f"{w}x{h}" for w, h in fitcheck.ALL_SIZES)
+    print(f"fit      : {len(bad)} clipped slide(s) at {sizes}")
+    return bool(bad) and strict
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog="check.py",
@@ -1962,6 +1988,12 @@ def main(argv=None) -> int:
                          "directory as one decks+concepts+banks root; "
                          "without, use the corpus.yaml content roots.  "
                          "Exclusive with TALKFILE and --cues.")
+    ap.add_argument("--fit", action="store_true",
+                    help="also build each talk into a temporary folder and load it in "
+                         "headless Chromium at four window sizes (1920x1080, 1280x720, "
+                         "1280x800, 1024x768): every clipped slide is a warning "
+                         "(fitcheck.py). Not deterministic like the rest: it needs "
+                         "Chromium and writes only to a temporary folder")
     ap.add_argument("--register", action="store_true",
                     help="print the canonical 1-28 check register and exit")
     args = ap.parse_args(argv)
@@ -2008,6 +2040,8 @@ def main(argv=None) -> int:
                             extra_files=tuple(files),
                             cues_path=cues_path)
         print(report.render())
+        if args.fit and fit_report(f, strict=args.strict):
+            code = 1
         if i < len(files) - 1:
             print()
         if report.exit_code:

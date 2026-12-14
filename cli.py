@@ -2,7 +2,7 @@
 """cli.py — `animatic`: one door for a deck's whole life.
 
     animatic build [DECK] [BUILD FLAGS]     render present + document views
-    animatic check [DECK ...] [--corpus [ROOT]] [--strict] [--json]
+    animatic check [DECK ...] [--corpus [ROOT]] [--strict] [--json] [--fit]
     animatic serve [DECK] [--watch]         serve built decks; with DECK and
                                             --watch, keep that deck building in
                                             the same process (one terminal)
@@ -222,7 +222,14 @@ def cmd_check(argv: list) -> int:
                     help="warnings count as failures (pre-delivery)")
     ap.add_argument("--json", action="store_true",
                     help="machine-readable findings (one deck at a time)")
+    ap.add_argument("--fit", action="store_true",
+                    help="also build into a temporary folder and load it in headless "
+                         "Chromium at four window sizes: every clipped slide is a warning")
     a = ap.parse_args(argv)
+    if a.fit and (a.json or a.corpus is not None):
+        print("animatic check: --fit works on named decks, without --json or --corpus",
+              file=sys.stderr)
+        return 2
 
     if a.corpus is not None:
         if a.json:
@@ -235,7 +242,8 @@ def cmd_check(argv: list) -> int:
     talks = [resolve_deck(d) for d in a.decks] if a.decks else [resolve_deck(None)]
     if not a.json:
         return check_mod.main([str(t) for t in talks]
-                             + (["--strict"] if a.strict else []))
+                             + (["--strict"] if a.strict else [])
+                             + (["--fit"] if a.fit else []))
 
     rows = []
     for talk in talks:

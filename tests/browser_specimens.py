@@ -22,8 +22,6 @@ screen in a specimen deck first (AGENTS.md), so this checks it too.
 """
 from __future__ import annotations
 
-import json
-import re
 import shutil
 import subprocess
 import sys
@@ -31,86 +29,19 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import fitcheck  # noqa: E402  the probe lives there; build.py runs it too
+
 SPECIMENS = ROOT / "examples" / "specimens"
 THEMES = ("lecture", "workshop")
-# a 1080p projector, a 720p one, a 16:10 laptop and a 4:3 projector
-SIZES = ((1920, 1080), (1280, 720), (1280, 800), (1024, 768))
-SAFE = 0.015
-
-PROBE = r"""
-<script>
-setTimeout(function () {
-  var out = [];
-  var slides = document.querySelectorAll("section.animatic-slide");
-  for (var i = 0; i < slides.length; i++) {
-    var sl = slides[i], body = sl.querySelector(".screen-body");
-    var r = sl.getBoundingClientRect();
-    var mx = r.width * SAFE_, my = r.height * SAFE_;
-    var L = r.left + mx, R = r.right - mx, T = r.top + my, B = r.bottom - my;
-    var bad = [];
-    if (sl.getAttribute("data-fit") === "floor") bad.push("clipped at the fit floor");
-    if (body) {
-      var w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null), n, range = document.createRange();
-      while ((n = w.nextNode()) && bad.length < 4) {
-        if (!/\S/.test(n.nodeValue)) continue;
-        var el = n.parentElement;
-        // text the slide hides on purpose (a reveal step not shown yet) still
-        // takes its space, so it is checked like any other
-        if (!el || getComputedStyle(el).display === "none") continue;
-        range.selectNodeContents(n);
-        var rs = range.getClientRects();
-        for (var k = 0; k < rs.length; k++) {
-          var q = rs[k];
-          if (q.width < 1) continue;
-          if (q.left < L - 0.5 || q.right > R + 0.5 || q.top < T - 0.5 || q.bottom > B + 0.5) {
-            bad.push("text outside the safe area: \"" + n.nodeValue.trim().slice(0, 40) + "\"");
-            break;
-          }
-        }
-      }
-      // a bullet sits in its list's indent, outside every text box: an item
-      // whose marker would start left of the safe area
-      var lis = body.querySelectorAll("li");
-      for (var j = 0; j < lis.length && bad.length < 4; j++) {
-        var li = lis[j], lr = li.getBoundingClientRect();
-        if (getComputedStyle(li.parentElement).listStyleType === "none") continue;
-        if (li.closest("[data-cols]")) continue;   // cols checks its own cells
-        var fs = parseFloat(getComputedStyle(li).fontSize) || 16;
-        if (lr.width && lr.left - fs * 0.8 < L - 0.5) { bad.push("bullet outside the safe area"); break; }
-      }
-    }
-    out.push({id: sl.id, n: i + 1, fit: sl.getAttribute("data-fit"), bad: bad});
-  }
-  var pre = document.createElement("pre");
-  pre.id = "clip-probe";
-  pre.textContent = JSON.stringify(out);
-  document.body.appendChild(pre);
-}, 2500);
-</script>
-""".replace("SAFE_", str(SAFE))
-
-
-def chromium_path() -> str | None:
-    return shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
-
-
-def probe(chromium: str, page: Path, w: int, h: int) -> list[dict] | None:
-    proc = subprocess.run(
-        [chromium, "--headless=new", "--no-sandbox", "--disable-gpu", "--mute-audio",
-         f"--window-size={w},{h}", "--virtual-time-budget=5000", "--dump-dom", page.as_uri()],
-        capture_output=True, text=True, timeout=180)
-    m = re.search(r'<pre id="clip-probe">(.*?)</pre>', proc.stdout, re.DOTALL)
-    if not m:
-        return None
-    import html
-    return json.loads(html.unescape(m.group(1)))
+SIZES = fitcheck.ALL_SIZES
 
 
 def main() -> int:
     args = sys.argv[1:]
     verbose = "-v" in args
     given = [Path(a) for a in args if a != "-v"]
-    chromium = chromium_path()
+    chromium = fitcheck.chromium_path()
     if not chromium:
         print("skip: chromium not found")
         return 77
@@ -131,11 +62,9 @@ def main() -> int:
                     print(f"FAIL  {deck.parent.name} {theme}: build failed\n{b.stdout}{b.stderr}")
                     failures += 1
                     continue
-                cues = {c["id"]: c for c in json.loads((out / "cues.json").read_text())["cues"]}
-                page = out / "present" / "index.html"
-                page.write_text(page.read_text().replace("</body>", PROBE + "</body>"))
-                for w, h in SIZES:
-                    rows = probe(chromium, page, w, h)
+                cues = fitcheck.load_cues(out)
+                results = fitcheck.check(out, SIZES, chromium)
+                for (w, h), rows in results.items():
                     tag = f"{deck.parent.name} {theme or 'own theme'} {w}x{h}"
                     if rows is None:
                         print(f"FAIL  {tag}: the probe never reported")

@@ -51,6 +51,9 @@ missing browser exit 77 (skipped), they do not fail.
     ANIMATIC_WAYPOINT_TOKEN=... python3 build.py <talkfile>   # a deck that publishes waypoints; without a token, inert (docs/waypoints.md). Prefer the key file ~/.config/animatic/waypoint-token (chmod 600): a remote --watch inherits no environment
     python3 build.py <talkfile> --watch [...]      # rebuild on save and open pages refresh themselves, one line per rebuild (Ctrl-C stops); --no-reload = no page refresh, -v = full summary each time; replaces any watcher already on that --out
     python3 build.py <talkfile> --quick-sections DIR   # trial-build with a quick-select shelf (docs/quick-select.md)
+    python3 build.py <talkfile> [--no-fit-check]   # every plain build loads the present view in headless Chromium at 1920x1080 and 1280x720 and warns on each clipped slide (fitcheck.py; about 2 s; skipped under --watch or with no Chromium)
+    animatic check --fit [DECK]                    # the check plus a temporary build measured at four window sizes (1920x1080, 1280x720, 1280x800, 1024x768); clipped slides are warnings
+    python3 fitcheck.py OUTDIR [WxH ...]           # measure an existing build
     python3 tools/handout-pdf.py <talkfile> <out.pdf> [--figures full|80%]   # handout PDF (see docs/reference.md)
     python3 tools/agent-export.py <talkfile> <out.md> --core <core.md> --page-url URL --home-url URL   # plain-text file: the hands-on parts, for a coding agent beside the home page
     python3 tools/agent-export.py <talkfile> <out.md> --parts-only [--include-room]   # only the hands-on parts, for an agent with its own brief beside the presented talk
