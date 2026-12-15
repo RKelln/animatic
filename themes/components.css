@@ -1188,6 +1188,7 @@
   }
   .notes-panel.open { display: block; }
   .notes-panel p { margin: 0.4em 0; }
+  .notes-panel strong { color: var(--doc-accent); font-weight: 700; }
   /* a spoken list in the notes: the bullets the presenter reads aloud. The
      reset zeroes the list padding, so the markers need their indent back. */
   .notes-panel :is(ul, ol) { margin: 0.4em 0; padding-left: 1.3em; }
@@ -1582,6 +1583,9 @@
   body.notes-top .presenter-pane .presenter-live { order: 2; }
   body.notes-top .presenter-pane .preview { order: 3; }
   .presenter-notes p { margin: 0.35em 0; }
+  /* words the author marked **bold** in the notes: the key words to find at a
+     glance while reading aloud. Same accent as bold on the slides. */
+  .presenter-notes strong { color: var(--stage-strong, var(--stage-accent)); font-weight: 700; }
   .presenter-notes .stage-note { color: var(--stage-muted); font-size: 0.85em; font-style: italic; }
   /* a note written over several lines: its paragraphs and lists, marked off by
      a rule since it has no parentheses */
