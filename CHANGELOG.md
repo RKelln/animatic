@@ -3,6 +3,11 @@
 ## Unreleased
 
 - Check 40 also warns when a stepped-image screen has spoken text and no `[next]` marks.
+- `animatic export` writes a talk as one markdown file with every include filled in, to
+  hand to someone. `--zip` adds the media its screens use (only the pictures a pool
+  actually drew), and `--max-size 50MB` leaves out bigger files. It warns about paths on
+  your machine and pictures whose licence says not to redistribute them.
+- `cites-always:` in the frontmatter lists citations that print in Sources with no `[^id]`.
 - The presenter window's "still to come" list (`l`) is now a contents list of the
   whole talk: past screens dimmed, the current one marked and scrolled to, each
   section's time left (`done` once behind). Clicking a row (its number or title) moves

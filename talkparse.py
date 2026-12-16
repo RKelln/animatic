@@ -1919,6 +1919,27 @@ def _quick_block(raw, source: str, line: int) -> tuple:
     return title.strip(), tuple(str(k).strip() for k in kws if str(k).strip())
 
 
+def resolve_include(rel: str, host: "Path", sections_dir: "Path", source: str,
+                    line: int) -> "Path":
+    """The file an include directive names: a bare name in `sections_dir`, a path
+    relative to the file that wrote it (`host`).  Nothing there is check 22."""
+    if _is_include_name(rel):
+        target = (sections_dir / (rel + INCLUDE_SECTION_EXT)).resolve()
+        if not target.is_file():
+            raise _include_error(source, line, f"include {rel!r} not found: "
+                                 f"no {rel}{INCLUDE_SECTION_EXT} in "
+                                 f"{sections_dir} (a bare name is a section; "
+                                 f"`include_sections:` names another directory)")
+        return target
+    if Path(rel).is_absolute():
+        raise _include_error(source, line, f"include path {rel!r} must be "
+                             f"relative to the including file")
+    target = (host.parent / rel).resolve()
+    if not target.is_file():
+        raise _include_error(source, line, f"include file not found: {rel}")
+    return target
+
+
 def _expand_includes(raw_blocks: list, host: "Path", source: str, role_vocab,
                      layout_vocab, stack: tuple, includes: list,
                      frag_meta: list, quick_on: bool = False,
@@ -1948,20 +1969,7 @@ def _expand_includes(raw_blocks: list, host: "Path", source: str, role_vocab,
         if bad:
             raise _include_error(source, line, f"include flag {bad[0]!r} unknown; "
                                  f"known: {', '.join(INCLUDE_FLAGS)}")
-        if _is_include_name(rel):
-            target = (sections_dir / (rel + INCLUDE_SECTION_EXT)).resolve()
-            if not target.is_file():
-                raise _include_error(source, line, f"include {rel!r} not found: "
-                                     f"no {rel}{INCLUDE_SECTION_EXT} in "
-                                     f"{sections_dir} (a bare name is a section; "
-                                     f"`include_sections:` names another directory)")
-        else:
-            if Path(rel).is_absolute():
-                raise _include_error(source, line, f"include path {rel!r} must be "
-                                     f"relative to the including file")
-            target = (host.parent / rel).resolve()
-            if not target.is_file():
-                raise _include_error(source, line, f"include file not found: {rel}")
+        target = resolve_include(rel, host, sections_dir, source, line)
         if target in stack:
             raise _include_error(source, line, f"include cycle through {rel}")
         if len(stack) >= INCLUDE_MAX_DEPTH:
@@ -2185,7 +2193,10 @@ def build_talk(path, source: Optional[str] = None,
                                   (Path(path).resolve(),), includes, frag_meta,
                                   quick_on=qdir is not None, sections_dir=sdir)
     # an included file's `cites:` / `sources:` join the talk's; the talk wins
-    section_cite_ids: list = []
+    # (`cites-always:` is the same promise written in the talk itself: those ids
+    # print in Sources with no `[^id]`.  `animatic export` writes it.)
+    always = meta.get("cites-always")
+    section_cite_ids: list = [str(k) for k in always] if isinstance(always, list) else []
     for fm in frag_meta:
         if isinstance(fm.get("cites"), dict):
             section_cite_ids.extend(k for k in fm["cites"] if k not in section_cite_ids)

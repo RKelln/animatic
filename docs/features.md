@@ -29,6 +29,11 @@ searched.
   `"include"` naming the include as it was written (`ai-terms`, or the path).
 - `live` marks every screen inside as live-only (see the `live` shot flag in
   "What the handout does"). A `continue` shot after the include does not inherit it.
+- Text written after the include, before the next shot or heading, joins the section's
+  **last screen**: a paragraph is spoken there, after the section's own words, and a
+  `(Stage: ...)` note is that screen's note. Use it to tie a shared section to this talk.
+  It follows the section's last `[next]` mark, and stays out of the handout if that screen
+  is `live`. If the section later gains a screen at its end, the text moves to that one.
 - Includes nest to 3 deep. A missing file, a cycle, an absolute path, an unknown flag
   or a `## Movement` heading inside the section is a fatal error with its line (check 22).
 - An included file's frontmatter `cites:` / `sources:` join the talk's; the talk wins.
@@ -37,6 +42,8 @@ searched.
   `media/`, so a section looks the same in every deck. A slug with no shared media is a
   placeholder and the usual warnings. If the deck has its own card or file of that slug, the
   section's copy is published as `<slug>--lib` beside it (`docs/media-pipeline.md`).
+- `animatic export` writes the talk with its includes filled in, as one file to hand on
+  ([reference.md](reference.md)).
 - `--watch` follows included files. Properties: `tests/properties/include_props.py`.
 
 ## Link slides

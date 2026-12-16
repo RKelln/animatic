@@ -6,6 +6,9 @@ A throwaway deck under /tmp, because includes are about files next to files.
   match the same talk written inline;
 - `live` on the directive marks every screen inside as live-only, and a
   `continue` shot after the include does not inherit it;
+- text after the directive, before the next shot, joins the section's last screen
+  (spoken after its own words, a stage note as its note) and leaves it live-only
+  or not as the directive says;
 - nav.json says which include a screen came from, and every screen from an
   included file points at the directive's line;
 - nested includes work; a cycle, a missing file, an absolute path, an unknown
@@ -136,6 +139,31 @@ def check(errors: list) -> None:
         flags = [s.live_only for s in t_live.screens]
         if flags != [False, True, True, False]:
             errors.append(f"include live: live_only per screen {flags}")
+
+        # text after the directive joins the section's last screen
+        (deck / "sections" / "steps.section.md").write_text(
+            "<!-- shot -->\n### First\n\nFirst voice.\n\n"
+            "### Last\n<!-- shot -->\n\nOwn words.\n\n[n] Own last step.\n",
+            encoding="utf-8")
+        for flag in ("", " live"):
+            t_tail = _talk(deck, f"<!-- include: sections/steps.section.md{flag} -->\n\n"
+                                 "Tail one.\n\nTail two.\n\n(Stage: tail note.)\n\n"
+                                 "### After\n<!-- shot -->\n\nAfter voice.\n")
+            label = f"include tail{flag}"
+            if len(t_tail.screens) != 3:
+                errors.append(f"{label}: expected 3 screens, got {len(t_tail.screens)}")
+                continue
+            first, last, after = t_tail.screens
+            said = [render.screen_script(s) for s in t_tail.screens]
+            if said[1] != "Own words.\n\nOwn last step.\n\nTail one.\n\nTail two.":
+                errors.append(f"{label}: last screen says {said[1]!r}")
+            if said[0] != "First voice." or said[2] != "After voice.":
+                errors.append(f"{label}: text leaked to another screen: {said!r}")
+            if "tail note" not in str(render.stage_of(last)) \
+                    or render.stage_of(first) or render.stage_of(after):
+                errors.append(f"{label}: stage note is not on the last screen only")
+            if last.live_only != bool(flag):
+                errors.append(f"{label}: last screen live_only {last.live_only}")
 
         # nested
         t_nest = _talk(deck, "<!-- include: sections/outer.section.md -->\n")

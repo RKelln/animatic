@@ -18,6 +18,7 @@ Layers (spec: Verification):
     deck built from generated clips
   - ingest_props                    ingest.py name matching over a /tmp deck
   - link_props                      layout=link and the QR encoder in qr.py
+  - export_props                    `animatic export`: one file, and a zip that builds alike
   - docs_props                      the docs and skills/animatic name what the code does
 
 Per fixture profile the runner: builds twice into temp dirs and requires the
@@ -54,7 +55,7 @@ sys.path.insert(0, str(TESTS))
 os.environ["ANIMATIC_WAYPOINT_TOKEN_FILE"] = os.devnull
 
 import build as build_mod  # noqa: E402
-from properties import (check_props, cli_props, code_props, corpus_props, cue_props, docs_props, html_props,  # noqa: E402
+from properties import (check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
                         ingest_props, include_props, kinds_props, link_props, timer_props, manifest_props, nav_props, playback_props,
                         quick_props, shared_media_props, timing_props, watch_props,
                         waypoint_props)
@@ -343,6 +344,18 @@ def main(argv=None) -> int:
     else:
         passed.append("ingest")
         print("ok    ingest")
+
+    # animatic export: one file, or a zip with its media
+    export_errors: list = []
+    export_props.check(export_errors)
+    if export_errors:
+        failed.append("export")
+        print("FAIL  export")
+        for e in export_errors[:12]:
+            print(f"      {e}")
+    else:
+        passed.append("export")
+        print("ok    export")
 
     # docs and the authoring skill keep up with the code
     docs_errors: list = []

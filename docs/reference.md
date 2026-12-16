@@ -10,6 +10,7 @@ The commands behind the README's quick start: build, serve, pack, handout PDF, w
                                         # serve-deck.py's flags, plus DECK and --watch
     animatic decks [--json]
     animatic pack  [DECK] [--out DIR] [--strict] [--verify] [--inert]
+    animatic export [DECK] [--zip] [--max-size SIZE] [--out PATH]
     animatic token [--show|--check]
 
 `DECK` is a talkfile, a folder holding one (its `talk.md`, or its only
@@ -76,6 +77,41 @@ browser window capture is guaranteed to work without the loopback exception.
 sources say: the folder cannot post anything, so it is safe to hand out. Without
 it, a pack made where a token is available records `waypoints: true` and says so
 at seal time.
+
+## Export: the script as one file
+
+    animatic export W04                          # w04-ai-job-search.md
+    animatic export W04 --zip                    # w04-ai-job-search.zip: talk.md and media/
+    animatic export W04 --zip --max-size 50MB    # ...without any media file over 50 MB
+
+`pack` gives someone the built slides; `export` gives them the source. The markdown
+is a normal talkfile with each `<!-- include: -->` replaced by the section's text, so
+it needs no `_sections/` folder. `live` / `do` on the directive move onto each shot
+inside. The sections' `cites:` and `sources:` join the frontmatter; citations that
+printed with no `[^id]` are listed in `cites-always:`. `--out` takes a file or a folder.
+
+The zip holds one folder: `talk.md`, `media/` with a `cards.yaml`, and the deck's
+`roles.yaml`, `layouts.yaml` and `timing.yaml` if it has them. It carries only the files
+the screens use: no other takes, prompts or unused cards. A pool card becomes one card
+per picture drawn (`art--01`, `art--02`), so the pool folder stays home and the same
+pictures show. A section's picture with the same name as one of the deck's is
+`<slug>--lib`, as in a build.
+
+`--max-size` takes `50MB`, `800KB`, `1.5GB` or bytes. Each file over it is listed, and
+its screen shows a placeholder naming the missing file. Without the option the largest
+files are printed, so you can pick a limit.
+
+The export is read back and compared with the original screen by screen before anything
+is written; a section that cannot be inlined (a comment it never closes, say) is an
+error. Exporting the same talk twice gives identical bytes.
+
+Read it before you send it. It is the working script: stage notes, comments and
+`sources:` are all in it. The command warns about paths on your machine and about
+pictures whose `licence:` says not to redistribute or publish them.
+
+Two things do not travel: the quick-select shelf (sections the talk never includes),
+and a section's `agent-export: skip`, so an agent export or home page built from the
+exported file has those screens too.
 
 ## Token
 

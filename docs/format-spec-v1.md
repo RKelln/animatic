@@ -176,6 +176,13 @@ a token with a `/` or a `.` is a path and is untouched by the setting. A value
 that is not a relative directory path is fatal (check 22). "Includes" in
 [features.md](features.md) has the directive itself.
 
+### Citations with no reference
+
+`cites-always:` is a list of `cites:` ids that print in the Sources list even when no
+`[^id]` points at them, after the ones that are referenced. An included section's own
+`cites:` already behave this way; `animatic export` writes this field so they still do
+once the section's text is part of the talk. An id with no `cites:` entry is ignored.
+
 ### Quick select (the shelf)
 
 Two optional fields let a talk carry sections it never reaches in normal paging, for

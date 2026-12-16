@@ -26,7 +26,7 @@ missing browser exit 77 (skipped), they do not fail.
 - `corpus.yaml` lists the content roots the corpus harness scans. It is **not tracked**
   (it names where your talks live); copy `corpus.example.yaml` to `corpus.yaml` and
   edit it. With none, the harness checks `examples/` and says so.
-- `cli.py`: the `animatic` dispatcher (`build`, `check`, `serve`, `decks`, `pack`).
+- `cli.py`: the `animatic` dispatcher (`build`, `check`, `serve`, `decks`, `pack`, `export`, `token`).
   The verbs own deck identity and exit codes; `build.py`/`check.py` stay the
   importable plumbing they call.
 - `templates/`: `cards.yaml`, `gen-log.md`, `style.md` as new decks inherit them.
@@ -45,6 +45,8 @@ missing browser exit 77 (skipped), they do not fail.
     animatic pack  [DECK] [--out DIR] [--strict]   # sealed release: plain build + check + BUILD.json; never a watch build
     animatic pack  --verify --out DIR              # re-hash a carried pack against its manifest (needs no source tree)
     animatic pack  [DECK] --inert                  # a copy that cannot publish waypoints: safe to hand out
+    animatic export [DECK] [--out PATH]            # the whole talk as one markdown file, includes written in (talkexport.py)
+    animatic export [DECK] --zip [--max-size 50MB] # ...as a zip with the media its screens use; bigger files left out
     animatic token [--show|--check]                # store the waypoint token (no echo, 0600) or report its fingerprint
     animatic serve [DECK] [--watch [--no-reload] [-v|-q]] [--port N] [--bind ADDR|tailscale]   # deck server (video Range, request log; the _watch.js reload poll is not logged); --watch builds too, one terminal; file:// is the recommended venue path
     python3 build.py <talkfile> [--out OUTDIR]     # render present + document views (the CLI's plumbing; same output)
@@ -65,7 +67,7 @@ missing browser exit 77 (skipped), they do not fail.
     python3 check.py <talkfile> [--strict] [--cues out/cues.json]
     python3 check.py --register                    # the canonical check register (1-56)
     python3 check.py --corpus [ROOT] --strict      # warnings become deck failures
-    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 76  failed: 0"
+    python3 tests/run.py                           # golden suite: expect "profiles: 65  passed: 77  failed: 0"
     python3 tests/browser_waypoint.py              # real-browser test for waypoints (exit 77: no chromium)
     python3 tests/browser_quick_select.py          # real-browser test for quick select (exit 77: no chromium)
     python3 tests/browser_specimens.py [DECK ...]  # clip check: every specimen deck, both themes, four window sizes; no slide clipped or on the edge (exit 77: no chromium)

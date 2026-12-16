@@ -157,7 +157,8 @@ message. Keep it short and clear:
   only through `agent-export.py --parts-only --include-room`.
 
 Shared screens: `<!-- include: about-me -->` splices `../_sections/about-me.section.md`
-(`live` or `do` after the name marks every screen inside).
+(`live` or `do` after the name marks every screen inside). Paragraphs after the include,
+before the next shot or heading, are spoken on the section's last screen.
 
 ## Workflow
 
@@ -170,6 +171,7 @@ Run from the animatic repo (or `uv run animatic …` there; `python3 build.py` /
     python3 tools/timing-report.py talk.md    # run time by section and screen vs dur
     python3 tools/contact-sheet.py talk.md sheet.png   # every slide on one image (needs Chromium); look at it
     animatic pack talk.md                     # sealed, verifiable copy for the venue; present from file://
+    animatic export talk.md [--zip]           # the script to hand on: one .md with includes written in; --zip adds its media (--max-size 50MB)
 
 Then the reading copy: `skills/reading-copy/SKILL.md` audits and fixes the handout and
 web page for one talk. Workshop home page and agent brief: `tools/web-export.py --home`

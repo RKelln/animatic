@@ -9,6 +9,9 @@
     animatic decks [--json]                 the decks the corpus roots hold
     animatic pack  [DECK] [--out DIR] [--strict] [--verify] [--inert]
                                             a sealed, presentable copy
+    animatic export [DECK] [--zip] [--max-size SIZE] [--out PATH]
+                                            the talk as one markdown file, includes
+                                            written in; --zip adds its media
     animatic token [--show|--check]         store or inspect the waypoint token
 
 DECK is a talkfile, a folder holding one (talk.md, or its only *.talk.md), or a
@@ -36,6 +39,9 @@ the same talkfile twice and BUILD.json is byte-identical — so `--verify` on an
 machine is a real comparison, and a packed folder needs no server: open
 present/index.html (docs/live-capture.md).
 
+`export` hands over the source instead of a build: a talkfile that needs no
+section files (talkexport.py).
+
 Exit: 0 ok · 1 the deck or the pack is not right · 2 usage.
 """
 from __future__ import annotations
@@ -54,6 +60,7 @@ from typing import Optional
 
 import build as build_mod
 import check as check_mod
+import talkexport
 
 ROOT = Path(__file__).resolve().parent
 PACK_FORMAT = "animatic.pack.v1"
@@ -682,6 +689,84 @@ def cmd_pack(argv: list) -> int:
 
 
 # ---------------------------------------------------------------------------
+# export
+# ---------------------------------------------------------------------------
+
+def _size(value: str) -> int:
+    try:
+        return talkexport.parse_size(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def cmd_export(argv: list) -> int:
+    deck, rest = _split_deck(argv)
+    ap = argparse.ArgumentParser(prog="animatic export",
+                                 description="The talk as one markdown file, with every "
+                                             "include written in.")
+    ap.add_argument("--zip", action="store_true",
+                    help="a zip instead: that talk.md in a folder with the media it uses")
+    ap.add_argument("--max-size", metavar="SIZE", type=_size,
+                    help="with --zip: leave out every media file bigger than this "
+                         "(50MB, 800KB, 1.5GB); its screen gets a placeholder")
+    ap.add_argument("--out", metavar="PATH",
+                    help="output file, or a folder to put it in (default: <slug>.md or "
+                         "<slug>.zip in the current directory)")
+    a = ap.parse_args(rest)
+    if a.max_size and not a.zip:
+        ap.error("--max-size is about the media in a --zip")
+    talk = resolve_deck(deck)
+    out = Path(a.out or ".").expanduser().resolve()
+    if out.is_dir():
+        out = out / (deck_slug(talk) + (".zip" if a.zip else ".md"))
+    try:
+        src = talkexport.load(talk)
+        if out in (talk, *src.talk.includes):
+            raise DeckError(f"{out} is part of the talk itself; give another --out")
+        if a.zip:
+            done = talkexport.write_zip(src, out, a.max_size)
+            text = done["text"]
+        else:
+            text = talkexport.flatten(src)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8")
+    except (talkexport.ExportError, ValueError) as exc:
+        print(f"animatic export: {exc}", file=sys.stderr)
+        return 1
+
+    paths = talkexport.local_paths(text)
+    for line, found in paths[:10]:
+        print(f"warn     : line {line} of the exported talk names a path on this "
+              f"machine: {found}")
+    if len(paths) > 10:
+        print(f"warn     : ... and {len(paths) - 10} more paths")
+    if a.zip:
+        for slug in done["missing"]:
+            print(f"warn     : no file for '{slug}'; it is a placeholder here too")
+        for slug in done["differs"]:
+            print(f"warn     : '{slug}' does not come out the same from the zip; check it")
+        for slug, licence in done["restricted"].items():
+            print(f"warn     : '{slug}' is in the zip, but its licence says: {licence}")
+        for slug, size in done["left"].items():
+            print(f"left out : {slug} "
+                  + (f"({talkexport.show_size(size)})" if size else
+                     "shows as one picture: a step of it is left out"))
+    print(f"exported : {out}")
+    print(f"           {len(src.talk.screens)} screens, {len(src.talk.includes)} "
+          f"section file(s) written in"
+          + (f", {len(done['files'])} media file(s), {talkexport.show_size(done['bytes'])}"
+             if a.zip else "; pictures are not included (--zip adds them)"))
+    if a.zip and done["files"]:
+        big = sorted(done["files"].items(), key=lambda f: (-f[1], f[0]))[:3]
+        print("largest  : " + ", ".join(f"{Path(n).name} {talkexport.show_size(b)}"
+                                        for n, b in big)
+              + ("" if a.max_size else " (--max-size 50MB leaves out bigger files)"))
+    print("note     : this is the working script: stage notes, comments and `sources:` "
+          "are in it")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # dispatch
 # ---------------------------------------------------------------------------
 
@@ -691,6 +776,7 @@ VERBS = {
     "serve": cmd_serve,
     "decks": cmd_decks,
     "pack": cmd_pack,
+    "export": cmd_export,
     "token": cmd_token,
 }
 
@@ -705,6 +791,9 @@ USAGE = """animatic — decks, checks, builds and packs under one name
   animatic decks [--json]               the decks the content roots hold
   animatic pack  [DECK] [--out DIR] [--strict] [--verify] [--inert]
                                         a sealed, presentable copy
+  animatic export [DECK] [--zip] [--max-size SIZE] [--out PATH]
+                                        the talk as one markdown file, includes
+                                        written in; --zip adds its media
   animatic token [--show|--check]       store or inspect the waypoint token
                                         (kept in ~/.config/animatic/waypoint-token)
 

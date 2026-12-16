@@ -170,6 +170,7 @@ someone asks a question ([docs/presenter-view.md](docs/presenter-view.md)).
 | `animatic build [DECK] [--out DIR] [--watch]` | render present view, document view and the JSON sidecars into `out-<slug>/`; `--watch` rebuilds on every save and refreshes open pages (`--no-reload` when a reload would lose your place) |
 | `animatic check [DECK ...] [--strict]` | the check suite; `--register` lists every check, `--json` gives findings as JSON |
 | `animatic pack [DECK] [--out DIR] [--inert]` | a sealed, presentable copy: plain build + check + a hashed `BUILD.json`; `--verify` re-checks a copy on any machine, `--inert` leaves the waypoint publisher out |
+| `animatic export [DECK] [--zip] [--max-size 50MB]` | the script to hand on: one markdown file with every include written in; `--zip` adds the media its screens use, `--max-size` leaves big files out |
 | `animatic token [--show\|--check]` | store the waypoint publishing token (prompt, no echo, mode 0600) or report a fingerprint of the one in use |
 | `animatic decks [--json]` | every deck the content roots hold, with the folder it builds into |
 | `animatic serve [DECK] [--watch]` | serve built decks with video Range support; `--watch` also keeps DECK building, in the same process, so one terminal and one command do both — `--bind tailscale` listens on this box's tailnet address |
