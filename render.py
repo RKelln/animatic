@@ -6135,14 +6135,24 @@ def step_count_notes(talk: Talk, resolver: MediaResolver) -> list:
 
 def next_mark_notes(talk: Talk, resolver: MediaResolver) -> list:
     """Check 40: a screen's `[n]` / `[next]` marks should equal its next-presses
-    that stay on the screen (the steps after the one showing on arrival).
-    [(screen, line, message)]."""
+    that stay on the screen (the steps after the one showing on arrival).  With no
+    marks at all only stepped images warn, and only under spoken text: nothing on
+    the slide says more frames are coming, while a `reveal=list` list is its own
+    cue and an armed timer has its reminder line.  A shelf screen with no marks is
+    the section's business, not every deck's.  [(screen, line, message)]."""
     notes = []
     for s in talk.screens:
         marks = sum(len(b.nexts) for b in s.blocks if b.kind == "vo")
-        if not marks:
-            continue
         ref = screen_steps(s, resolver)
+        if not marks:
+            spoken = any(b.kind == "vo" and b.text.strip() for b in s.blocks)
+            if ref is not None and spoken and not s.shelf and not reveal_stepped(s):
+                n = len(ref.steps) - 1 + (1 if timer_armed(s) else 0)
+                notes.append((s, s.media_shot.line,
+                    f"'{ref.slug}' has {len(ref.steps)} image steps and the script has no "
+                    f"[next] marks: add {n}, where you press next ({n} press(es) stay on "
+                    f"this screen), or put `reveal=off` on the shot to show one picture"))
+            continue
         imgs = len(ref.steps) if ref is not None else 0
         stepped = reveal_stepped(s)
         lst = stepped[0] if stepped else None

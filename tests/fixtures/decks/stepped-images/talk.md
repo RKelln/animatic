@@ -12,19 +12,19 @@ status: "composite fixture (spec: Media, stepped images; The shot directive, `re
 <!-- shot: build-up -->
 ### Default handout
 
-The diagram builds in three steps.
+The diagram [next] builds in three [next] steps.
 
 <!-- shot: build-first -->
-Handout first.
+Handout [next] first. [next]
 
 <!-- shot: build-two -->
-Handout by number.
+Handout by [next] number.
 
 <!-- shot: build-named -->
-Handout by slug.
+Handout [next] by slug. [next]
 
 <!-- shot: build-own -->
-The card's own image prints.
+The card's own image [next] prints. [next]
 
 <!-- shot: build-up reveal=list -->
 - one

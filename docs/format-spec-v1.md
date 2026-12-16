@@ -1359,7 +1359,8 @@ is that card steps, with no shot flag.
   `handout:` is not `first`, `last`, a step's slug, or a number from 1 to the
   step count. The card falls back to a single plain image (its own, or a
   placeholder). **Check 34** (warning): a stepped screen and its `reveal=list`
-  list have different lengths.
+  list have different lengths. **Check 40** (warning): a stepped screen with spoken
+  text has no `[next]` marks, or a different number than its presses.
 
 ### Resolution order (frozen)
 

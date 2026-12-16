@@ -269,6 +269,43 @@
       "script": "Handout out of range.",
       "stage": null,
       "est_seconds": 1.6
+    },
+    {
+      "id": "stepped-images-warned-008",
+      "ordinal": 8,
+      "movement": 0,
+      "kind": "media",
+      "title": null,
+      "shots": [
+        {
+          "slug": "two-lists",
+          "role": null,
+          "flags": {}
+        }
+      ],
+      "media": {
+        "slug": "two-lists",
+        "type": "image",
+        "status": "approved",
+        "found": true,
+        "file": "_media/two-lists.png",
+        "source": "cards",
+        "alt": "three frames",
+        "credit": "",
+        "licence": "",
+        "note": "",
+        "reason": "",
+        "steps": [
+          "frame-1",
+          "frame-2",
+          "frame-3"
+        ],
+        "handout": "two-lists"
+      },
+      "screen_text": null,
+      "script": "Stepped images with no next marks in the script.",
+      "stage": null,
+      "est_seconds": 3.6
     }
   ],
   "warnings": []

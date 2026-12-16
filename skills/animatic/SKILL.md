@@ -201,7 +201,8 @@ and `tools/agent-export.py` (`docs/reference.md`). For agents beside a presented
   (check 46). `(Do: …)` is a stage note, not an agent instruction (use `{…}`).
 - A `[Timer: …]` inside a spoken paragraph or a `( … )` does nothing.
 - `[next]` marks in spoken text cue the presenter to press; if a screen has any, it needs
-  one per press (check 40).
+  one per press (check 40). A stepped-image screen with spoken text always needs them: one
+  fewer than its frames.
 
 ## Where to read more
 

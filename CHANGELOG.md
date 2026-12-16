@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check 40 also warns when a stepped-image screen has spoken text and no `[next]` marks.
 - The presenter window's "still to come" list (`l`) is now a contents list of the
   whole talk: past screens dimmed, the current one marked and scrolled to, each
   section's time left (`done` once behind). Clicking a row (its number or title) moves

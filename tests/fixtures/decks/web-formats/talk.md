@@ -54,7 +54,7 @@ And the line after the list, spoken.
 - Third, read the answer
 
 <!-- shot: diagram-steps -->
-This picture builds in three steps in the room. On paper only the last frame prints.
+This picture builds [next] in three steps [next] in the room. On paper only the last frame prints.
 
 <!-- shot: continue -->
 The same picture, said another way.

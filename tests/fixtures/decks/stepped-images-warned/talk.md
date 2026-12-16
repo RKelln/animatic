@@ -6,7 +6,7 @@ slug: stepped-images-warned
 title: "Stepped images, warned"
 theme: workshop
 test-expect: warned
-status: "composite fixture (spec: Media, stepped images; checks 33 and 34) - a stepped card and a reveal=list list of different lengths (check 34: they advance together, the shorter holds), and cards whose steps cannot apply (check 33: one step, a video step, an unresolved step, a handout naming no step, a handout out of range). A bad card renders as one plain image."
+status: "composite fixture (spec: Media, stepped images; checks 33, 34 and 40) - a stepped card and a reveal=list list of different lengths (check 34: they advance together, the shorter holds), and cards whose steps cannot apply (check 33: one step, a video step, an unresolved step, a handout naming no step, a handout out of range). The last screen steps images under spoken text with no `[next]` mark (check 40). A bad card renders as one plain image."
 ---
 # Opening
 
@@ -36,3 +36,6 @@ Handout names no step.
 
 <!-- shot: bad-handout-range -->
 Handout out of range.
+
+<!-- shot: two-lists -->
+Stepped images with no next marks in the script.

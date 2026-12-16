@@ -157,7 +157,7 @@ REGISTER = [
     (37, "a `[Timer: ...]` token that is not a timer (bad or zero duration, unknown trailing word) or a second timer on one screen; it stays as literal text", WARNING, "enforced: talkparse.py"),
     (38, "a `[Timer: ...]` over 3 hours (sanity; the timer is kept)", WARNING, "enforced: talkparse.py"),
     (39, "a `[Timer: ...]` token in a spoken paragraph: dropped from the voice-over, starts nothing", WARNING, "enforced: talkparse.py"),
-    (40, "a screen's `[next]` / `[n]` marks differ in number from its next-presses (stepped images, `reveal=list` items)", WARNING, "implemented"),
+    (40, "a screen's `[next]` / `[n]` marks differ in number from its next-presses (stepped images, `reveal=list` items), or a screen with stepped images and spoken text has none", WARNING, "implemented"),
     (41, "pool card that cannot apply: folder missing or empty, a `pins:` file not in the folder, or a pin id that breaks the slug rule or repeats a card (a bad pin renders a placeholder or is ignored)", WARNING, "implemented: check.py + mediaresolve.py"),
     (42, "a `[notes]` block that repeats a list the notes already carry (a list read aloud, or a screen's reading copy): the copy is redundant", WARNING, "implemented"),
     (43, "`reveal=list` on a screen with no list of 2 or more items, or `reveal=quote` with fewer than 2 quotes: the flag is ignored", WARNING, "implemented"),

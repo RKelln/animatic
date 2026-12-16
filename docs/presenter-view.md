@@ -382,7 +382,10 @@ comment. The marks track the stepping: pressed ones fade and strike through, the
 
 Check 40 (warning) compares a screen's mark count with the next-presses that stay on it:
 stepped-image frames and `reveal=list` items, less the one showing on arrival. A screen
-with marks and nothing that steps warns too.
+with marks and nothing that steps warns too, and so does a stepped-image screen with
+spoken text and no marks at all: nothing on the slide says more frames are coming. (A
+`reveal=list` list with no marks does not warn, and neither does a quick-select shelf
+screen.) `reveal=off` on the shot shows the one picture and clears it.
 
 ## Share and Stop follow the presenter window
 
