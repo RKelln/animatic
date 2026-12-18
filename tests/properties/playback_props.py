@@ -369,7 +369,7 @@ def check(errors: list) -> None:
                 err(errors, f"playback: handout has no still for {name}")
             elif not (out_a / "_media" / "doc" / f"{name}.jpg").is_file():
                 err(errors, f"playback: handout still for {name} missing on disk")
-        if "video[data-advance]" not in present:
+        if 'querySelectorAll("[data-advance]")' not in present:
             err(errors, "playback: pager lacks the advance-on-ended handler")
         if "NotAllowedError" not in present:
             err(errors, "playback: pager lacks the muted fallback for a refused sound play")

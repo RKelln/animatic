@@ -234,7 +234,7 @@ at the smallest text size. Needs Chromium. See `docs/styling.md`.
 The slides are shot in the present view's **still mode**, `present/index.html?still#N`:
 no video or audio loads or plays, and a slide video shows its handout still instead (the
 card's `still:`, the shot's `still=`, by default a quarter of the way in; a video with no
-still stays stopped on its first frame). A headless screenshot waits out a virtual-time
+still stays stopped on its first frame; an audio screen shows a small label with its alt). A headless screenshot waits out a virtual-time
 budget, and a video that is buffering or playing can hold that clock for minutes. A
 slide whose screenshot fails (60 s, one retry) is logged and drawn as a dark red tile
 naming the error; the rest of the sheet renders. `--frames` copies are the same still

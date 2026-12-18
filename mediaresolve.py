@@ -68,6 +68,15 @@ Playback (card `playback:`, video only; spec: Media pipeline contract):
 
 Sound (card `sound: true`, video only): the screen plays the file's audio.
 Slide videos are muted by default; anything else plays muted (check 29).
+
+Audio (card `type: audio`, a file in AUDIO_EXTS): the screen plays the file,
+with sound, once by default (`playback: loop` loops it); the picture is the
+shot's `under=` backdrop, else black.  The handout shows a labelled tile.
+
+Captions (card `captions:`, audio and video): an .srt or .vtt file whose cues
+the present view shows as screen text in step with the media (lyrics).
+Parsed at build time into `MediaRef.captions`; a missing or unreadable file is
+a check 29 warning and the screen plays without them.
 """
 
 from __future__ import annotations
@@ -96,6 +105,41 @@ MEDIA_EXTS = {
     ".gif": "image", ".svg": "image",
 }
 VIDEO_EXTS = {e for e, t in MEDIA_EXTS.items() if t == "video"}
+# audio is never matched by file name (MEDIA_EXTS): an audio card names its file
+AUDIO_EXTS = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac"}
+CAPTION_EXTS = (".srt", ".vtt")
+AUDIO_PLAYBACK_VALUES = ("once", "loop")
+
+_CUE_TIME = r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})"
+_CUE_LINE_RE = re.compile(_CUE_TIME + r"\s*-->\s*" + _CUE_TIME)
+
+
+def parse_captions(path: Path) -> list:
+    """An .srt or .vtt file as [[start, end, text], ...] (seconds, text with
+    newlines; inline tags such as <i> dropped).  ValueError when it holds no
+    cue or a cue line cannot be read."""
+    text = Path(path).read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    cues = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        lines = block.split("\n")
+        at = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if at is None:
+            continue          # WEBVTT header, NOTE, STYLE, a bare index
+        m = _CUE_LINE_RE.search(lines[at])
+        if not m:
+            raise ValueError(f"unreadable cue time: {lines[at].strip()!r}")
+        g = m.groups()
+        def secs(h, mi, se, ms):
+            return int(h or 0) * 3600 + int(mi) * 60 + int(se) + int(ms.ljust(3, "0")) / 1000
+        start, end = secs(*g[:4]), secs(*g[4:])
+        words = "\n".join(re.sub(r"<[^>]+>", "", ln).strip() for ln in lines[at + 1:]).strip()
+        if end <= start:
+            raise ValueError(f"cue ends before it starts: {lines[at].strip()!r}")
+        if words:
+            cues.append([round(start, 3), round(end, 3), words])
+    if not cues:
+        raise ValueError("no cues")
+    return cues
 
 DOC_MAX_WIDTH = 1100              # handout figures: about 150 dpi across a letter page
 DOC_JPEG_QUALITY = 70
@@ -133,6 +177,8 @@ class MediaRef:
     handout: Optional[str] = None      # stepped-image card: slug of the image the document view and handout print
     reading_copy: bool = True          # False (card `reading-copy: false`): slides only; the document view, handout and web export leave the picture out
     web_video: bool = True             # video only: False (card `web-video: false`): the web export keeps the still, never the clip (rights, size)
+    captions: Optional[list] = None    # audio/video: [[start, end, text], ...] from the card's `captions:` file
+    captions_file: Optional[str] = None  # the card's `captions:` path, as written
 
     @property
     def label(self) -> str:
@@ -315,6 +361,7 @@ class MediaResolver:
     playback_issues: list = field(default_factory=list)
     playback_fallback: dict = field(default_factory=dict)   # slug -> "loop"
     doc_files: dict = field(default_factory=dict)           # slug -> out-root-relative handout JPEG
+    captions: dict = field(default_factory=dict)            # slug -> parsed `captions:` cues
     out_root: Optional[Path] = None                         # set by publish()
     # check 33: (slug, message) for a card `steps:` / `handout:` that cannot
     # apply as written; the card then renders as one plain image.
@@ -410,7 +457,12 @@ class MediaResolver:
             if not isinstance(c, dict) or not c.get("slug") or "playback" not in c:
                 continue
             slug, value = str(c["slug"]), c.get("playback")
-            if value not in PLAYBACK_VALUES:
+            if c.get("type") == "audio":
+                if value not in AUDIO_PLAYBACK_VALUES:
+                    self.playback_issues.append((slug,
+                        f"card '{slug}' has playback: {value!r}; an audio card "
+                        f"plays once or loop (plays once)"))
+            elif value not in PLAYBACK_VALUES:
                 self.playback_issues.append((slug,
                     f"card '{slug}' has playback: {value!r}; expected one of "
                     f"{', '.join(PLAYBACK_VALUES)} (plays as loop)"))
@@ -427,10 +479,36 @@ class MediaResolver:
                 self.playback_issues.append((slug,
                     f"card '{slug}' has sound: {value!r}; expected true or "
                     f"false (plays muted)"))
-            elif value and c.get("type") != "video":
+            elif value and c.get("type") not in ("video", "audio"):
                 self.playback_issues.append((slug,
                     f"card '{slug}' has sound: true but type: "
                     f"{c.get('type')}; sound applies to video cards only"))
+        # ...and `captions:`, a readable .srt/.vtt on an audio or video card
+        for c in self.cards:
+            if not isinstance(c, dict) or not c.get("slug") or "captions" not in c:
+                continue
+            slug, raw = str(c["slug"]), c.get("captions")
+            if c.get("type") not in ("video", "audio"):
+                self.playback_issues.append((slug,
+                    f"card '{slug}' has captions: but type: {c.get('type')}; "
+                    f"captions apply to audio and video cards only"))
+                continue
+            path = self.talk_dir / str(raw or "")
+            if not raw or Path(str(raw)).suffix.lower() not in CAPTION_EXTS:
+                self.playback_issues.append((slug,
+                    f"card '{slug}' has captions: {raw!r}; expected an .srt or .vtt "
+                    f"file (plays without captions)"))
+            elif not path.is_file():
+                self.playback_issues.append((slug,
+                    f"card '{slug}' has captions: {raw} but no such file "
+                    f"(joined to deck dir {self.talk_dir}; plays without captions)"))
+            else:
+                try:
+                    self.captions[slug] = parse_captions(path)
+                except (ValueError, UnicodeDecodeError, OSError) as e:
+                    self.playback_issues.append((slug,
+                        f"card '{slug}' has captions: {raw} that cannot be read "
+                        f"({e}); plays without captions"))
 
     def _check_pools(self) -> None:
         """Index every pool card's `pins:` and record what cannot apply (check 41)."""
@@ -997,7 +1075,7 @@ class MediaResolver:
             if slug in self.published or (slug + "-poster") in self.published:
                 continue
             ref = self._resolve(slug)
-            if ref.found and ref.file:
+            if ref.found and ref.file and Path(ref.file).suffix.lower() not in AUDIO_EXTS:
                 self._doc_derivative(ref.file, media_dir, slug, slug, ref.still)
             if ref.live:
                 # the poster is the only file a live screen contributes
@@ -1087,6 +1165,13 @@ class MediaResolver:
             ref.playback = card["playback"]
         if card and ext in VIDEO_EXTS and card.get("sound") is True:
             ref.sound = True
+        if card and ext in AUDIO_EXTS:
+            # a song or a sound bed: it is heard, once unless the card says loop
+            ref.playback = card.get("playback") if card.get("playback") in AUDIO_PLAYBACK_VALUES else "once"
+            ref.sound = card.get("sound") is not False
+        if card and (ext in VIDEO_EXTS or ext in AUDIO_EXTS) and slug in self.captions:
+            ref.captions = self.captions[slug]
+            ref.captions_file = str(card.get("captions"))
         if card and ext in VIDEO_EXTS and "still" in card:
             ref.still = parse_still(card["still"])
             if ref.still is None:

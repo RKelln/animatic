@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Audio cards (`type: audio`, an `.mp3` and the like) play: the screen plays the file with
+  sound, once by default (`playback: loop` for a bed), over the shot's `under=` backdrop or
+  black. They were built as a broken `<img>`. The handout prints a quiet tile with the alt.
+- `captions:` on an audio or video card: an `.srt` or `.vtt` whose cues the present view
+  shows in step with the media (lyrics), centred in the deck's serif on a soft dark glow.
+  Never printed. Check 29 warns on a missing or unreadable file.
 - `tools/contact-sheet.py` no longer hangs on decks with video: it shoots the present
   view's new still mode (`present/index.html?still`), where no media loads or plays and
   a slide video shows its handout still (card `still:`, shot `still=`). A slide whose

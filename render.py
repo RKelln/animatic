@@ -58,7 +58,7 @@ from talkparse import (
     strip_timer_tokens,
     timer_match,
 )
-from mediaresolve import VIDEO_EXTS, MediaResolver, MediaRef, corner_colour
+from mediaresolve import AUDIO_EXTS, VIDEO_EXTS, MediaResolver, MediaRef, corner_colour
 from qr import qr_svg
 
 THEMES_DIR = Path(__file__).resolve().parent / "themes"
@@ -368,7 +368,7 @@ def cue_video_seconds(screen: Screen, resolver: MediaResolver) -> Optional[float
     ref = resolver.resolve(shot.slug)
     if not ref.found or not ref.file:
         return None
-    if ref.type == "video" or Path(ref.file).suffix.lower() in VIDEO_EXTS:
+    if ref.type in ("video", "audio") or Path(ref.file).suffix.lower() in VIDEO_EXTS | AUDIO_EXTS:
         return timing.probe_video_seconds(ref.origin or ref.file)
     return None
 
@@ -519,6 +519,24 @@ def shot_sound(ref: MediaRef, flags: dict) -> bool:
     return bool(ref.sound)
 
 
+def is_audio(ref: MediaRef) -> bool:
+    """An audio card with its file: heard, not seen (card `type: audio`)."""
+    return bool(ref.found and ref.file and not ref.live
+                and Path(ref.file).suffix.lower() in AUDIO_EXTS)
+
+
+def captions_attr(ref: MediaRef) -> str:
+    """` data-captions='[[start, end, "text"], ...]'` for a slide's media with a
+    card `captions:` file; the pager shows the cue under currentTime in the
+    slide's .media-captions box (PAGER_JS)."""
+    if not ref.captions:
+        return ""
+    return f' data-captions="{html.escape(json.dumps(ref.captions, ensure_ascii=False))}"'
+
+
+CAPTIONS_BOX = '<div class="media-captions" aria-hidden="true"><span></span></div>'
+
+
 def media_html(ref: MediaRef, shot_flags: dict | None = None, css_class: str = "figure-media",
                chain: str | None = None) -> str:
     """One resolved media element (image / video / live capture / placeholder).
@@ -553,6 +571,32 @@ def media_html(ref: MediaRef, shot_flags: dict | None = None, css_class: str = "
             f'<img class="{css_class} media-image" src="{html.escape("../" + ref.doc_file)}" '
             f'alt="{html.escape(ref.alt or ref.label)}" loading="lazy">'
         )
+    elif is_audio(ref):
+        label = html.escape(ref.alt or ref.label)
+        if "slide-media" in css_class.split():
+            # heard, not seen: the zone around it is the picture (media_zone_html).
+            # The pager plays it like a slide video (data-autoplay), inside the
+            # keypress that changed slide, and stops it on leaving.
+            playback = shot_playback(ref, flags)
+            advance = "advance" in flags
+            once = playback == "once" or advance
+            src = html.escape(ref.file if Path(ref.file).is_absolute() else "../" + ref.file)
+            attrs = ('preload="none" data-autoplay'
+                     + ("" if once else " loop")
+                     + (' data-playback="once"' if once else "")
+                     + (" data-sound" if shot_sound(ref, flags) else " muted")
+                     + (" data-advance" if advance else "")
+                     + captions_attr(ref))
+            parts.append(
+                f'<audio class="media-audio" src="{src}" {attrs} aria-label="{label}"></audio>'
+                f'<div class="audio-label" aria-hidden="true">&#9834; {label}</div>'
+            )
+        else:
+            # a printed page cannot play it: a quiet tile naming it
+            parts.append(
+                f'<div class="{css_class} media-audio-tile" role="img" aria-label="{label}">'
+                f'<span class="ph-type">&#9834; audio</span><span class="ph-slug">{label}</span></div>'
+            )
     elif ref.found and ref.file:
         ext = Path(ref.file).suffix.lower()
         if ext in (".mp4", ".webm", ".mov", ".m4v"):
@@ -586,6 +630,7 @@ def media_html(ref: MediaRef, shot_flags: dict | None = None, css_class: str = "
                 # request held one of the browser's six connections to the
                 # host, and the images queued behind them never loaded.
                 attrs = f'{muted}{loop} playsinline preload="none" data-autoplay{once}{sound}{adv}'
+                attrs += captions_attr(ref)
                 if ref.doc_file:
                     # the handout's still of this video (card `still:`, shot
                     # `still=`): the still view (`?still`) shows it instead
@@ -845,6 +890,15 @@ def media_zone_html(ref: MediaRef, flags: dict, chain: str | None = None,
     """Full-bleed media zone: media element + kb class + fit/dim + role/layout handling."""
     if under is not None and flags.get("layout") in ("piece", "duo", "titled", "split"):
         under = None          # a framed object has no full-bleed ground to put a backdrop on (check 32)
+    if is_audio(ref):
+        # audio has no picture of its own: the `under=` backdrop if there is
+        # one (fitted and dimmed as usual), else plain black
+        audio = media_html(ref, flags, css_class="slide-media")
+        if under is not None:
+            stage = "under-stage" + (" fill" if flags.get("fit") == "cover" else "")
+            return (f'<div class="media-zone under audio"><div class="{stage}">'
+                    f'{underlay_html(under, flags)}</div>{audio}</div>')
+        return f'<div class="media-zone audio">{audio}</div>'
     if under is not None:
         # the shot's own media (a video with a transparent ground) lies over the
         # backdrop, so it takes no kb drift and no dim of its own: dim belongs to
@@ -1115,9 +1169,9 @@ PAGER_JS = """
       void el.offsetWidth;   // force reflow so the restart takes
       el.style.animation = "";
     }
-    // a play-once video starts from the top on every arrival, then holds
+    // a play-once video (or audio) starts from the top on every arrival, then holds
     // its last frame (it carries no `loop`)
-    var once = slide.querySelectorAll('video[data-playback="once"]');
+    var once = slide.querySelectorAll('[data-playback="once"]');
     for (var j = 0; j < once.length; j++) {
       try { once[j].currentTime = 0; } catch (err) { /* not yet seekable */ }
     }
@@ -1191,7 +1245,7 @@ PAGER_JS = """
     warmAround(cur);
     // autoplay the active slide's video; pause everything else
     for (var i = 0; i < slides.length; i++) {
-      var v = slides[i].querySelector("video[data-autoplay]");
+      var v = slides[i].querySelector("[data-autoplay]");
       if (v) {
         if (i === cur) { playVideo(v); }
         else { v.pause(); }
@@ -1572,7 +1626,7 @@ PAGER_JS = """
   // deck on. Only while its slide is still current: a presenter who has
   // already moved (or gone back) is never overridden.
   (function () {
-    var advs = document.querySelectorAll("video[data-advance]");
+    var advs = document.querySelectorAll("[data-advance]");
     for (var a = 0; a < advs.length; a++) {
       advs[a].addEventListener("ended", function (e) {
         if (slides[cur] && slides[cur].contains(e.target) && cur < hiOf(cur)) next();
@@ -1614,7 +1668,7 @@ PAGER_JS = """
   var WARM_AHEAD = 3;      // the next few slides, whatever they hold
   var WARM_VIDEOS = 2;     // plus the next few slides that carry a video
   var KEEP_BEHIND = 2;     // slides behind the current one keep their buffer
-  function hasVideo(i) { return !!slides[i].querySelector("video[data-autoplay]"); }
+  function hasVideo(i) { return !!slides[i].querySelector("[data-autoplay]"); }
 
   // Warm what is about to be needed and let go of what has been passed. A
   // deck of cards with a long clip six slides ahead still gets that clip warm
@@ -1638,7 +1692,7 @@ PAGER_JS = """
     }
   }
   function release(i) {
-    var vids = slides[i].querySelectorAll("video[data-autoplay][data-warmed]");
+    var vids = slides[i].querySelectorAll("[data-autoplay][data-warmed]");
     for (var j = 0; j < vids.length; j++) {
       var v = vids[j];
       // a chained clip is carried between slides, so it is never "behind"
@@ -1656,7 +1710,7 @@ PAGER_JS = """
   setInterval(function () {
     var s = slides[cur];
     if (!s) return;
-    var v = s.querySelector("video[data-autoplay]");
+    var v = s.querySelector("[data-autoplay]");
     if (!v || v.error || v.readyState !== 0 || v.networkState === 2) return;
     if (!v.hasAttribute("data-warmed")) { warm(cur); return; }
     try { v.load(); } catch (err) { /* never break nav */ }
@@ -1666,7 +1720,7 @@ PAGER_JS = """
   function warm(i) {
     var s = slides[i];
     if (!s) return;
-    var vids = s.querySelectorAll("video[data-autoplay]");
+    var vids = s.querySelectorAll("[data-autoplay]");
     for (var j = 0; j < vids.length; j++) {
       var v = vids[j];
       if (v.hasAttribute("data-warmed")) continue;
@@ -1701,7 +1755,7 @@ PAGER_JS = """
   function reloadMedia() {
     var s = slides[cur];
     if (!s) return;
-    var vids = s.querySelectorAll("video.media-video"), n = 0, k;
+    var vids = s.querySelectorAll("video.media-video, audio.media-audio"), n = 0, k;
     // First cancel every other slide's in-flight preload: a browser allows only
     // a few connections to one host, and a server that cannot stop a transfer
     // early (no Range) keeps them all busy, so this slide's request would just
@@ -1727,6 +1781,42 @@ PAGER_JS = """
     toast(n ? "reloading " + n + " media on this slide" : "no media on this slide");
     setTimeout(function () { warmAround(cur); }, 2500);
   }
+
+  // Captions (card `captions:`, an .srt/.vtt the build turned into
+  // data-captions): while the media plays, its slide's .media-captions box
+  // shows the cue under currentTime (lyrics over a song). Every animation
+  // frame while playing, so a line lands on its word, not up to 250 ms late
+  // as timeupdate alone would; timeupdate/seeked still cover a paused seek.
+  (function () {
+    var els = document.querySelectorAll("[data-captions]");
+    for (var ci = 0; ci < els.length; ci++) (function (m) {
+      var cues;
+      try { cues = JSON.parse(m.getAttribute("data-captions")); } catch (err) { return; }
+      var shown = null, raf = 0;
+      function box() {
+        // looked up each time: a chained clip moves to the next slide
+        var s = m.closest(".animatic-slide");
+        return s ? s.querySelector(".media-captions span") : null;
+      }
+      function update() {
+        var t = m.currentTime, txt = "";
+        for (var k = 0; k < cues.length; k++) {
+          if (t >= cues[k][0] && t < cues[k][1]) { txt = cues[k][2]; break; }
+        }
+        if (txt === shown) return;
+        var b = box();
+        if (b) { b.textContent = txt; shown = txt; }
+      }
+      function tick() { update(); raf = m.paused ? 0 : requestAnimationFrame(tick); }
+      m.addEventListener("play", function () { if (!raf) raf = requestAnimationFrame(tick); });
+      m.addEventListener("timeupdate", update);
+      m.addEventListener("seeked", update);
+      m.addEventListener("ended", update);
+      m.addEventListener("emptied", function () {
+        shown = null; var b = box(); if (b) b.textContent = "";
+      });
+    })(els[ci]);
+  })();
 
   function go(i, updateHash, step) {
     // An index that is not a finite number (a cue id, undefined, NaN) is not a
@@ -5221,6 +5311,8 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                 ref = dataclasses.replace(ref, doc_file=own)
         inner.append(media_zone_html(ref, dict(flags), chain=mshot.chain, under=under_ref,
                                      frames=frames))
+        if ref.captions and not ref.live and not frames:
+            inner.append(CAPTIONS_BOX)
 
     if credits_screen:
         # full end-roll: optional title + entries in balanced columns
@@ -6240,6 +6332,8 @@ def media_ref_dict(ref: MediaRef) -> dict:
         d["sound"] = True
     if not ref.web_video:
         d["web_video"] = False
+    if ref.captions:
+        d["captions"] = ref.captions_file
     # a stepped-image card names its frames and the image the handout prints
     if ref.steps:
         d["steps"] = list(ref.steps)

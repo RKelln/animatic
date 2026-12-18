@@ -135,7 +135,9 @@ Media slugs are extensionless (`[a-z0-9-]`, 3-40 chars). They resolve: deck
 shared `_media/` > placeholder. A missing picture is a grey placeholder, never an error;
 write the card with `brief:`, `credit:`, `licence:`, `alt:` (spec: "Media",
 `docs/media-pipeline.md`). Stepped diagrams (`steps:`), pools of art (`pool:`) and
-card defaults (`text:`, `bg:`, `playback:`, `sound:`) live on the card.
+card defaults (`text:`, `bg:`, `playback:`, `sound:`) live on the card. A song or sound
+is a `type: audio` card naming its file; it plays over the shot's `under=` picture or black,
+and `captions: media/<slug>/<slug>.srt` (or `.vtt`) shows its lyrics on screen in step.
 
 ## Agent instructions `{…}`
 

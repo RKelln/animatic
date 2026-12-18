@@ -1692,8 +1692,9 @@ file: <path>            # then outputs[]
 outputs: []
 poster: <path>          # live only: the still the document view prints
 live_group: <name>      # live only: hosts sharing one capture session
-playback: loop | once | pingpong   # video only; default loop
-sound: true | false     # video only; default false (muted)
+playback: loop | once | pingpong   # video: default loop; audio: once | loop, default once
+sound: true | false     # video: default false (muted); audio: default true
+captions: <path>        # audio and video: an .srt or .vtt the present view shows in step (lyrics)
 steps: [slug, slug, ...]  # image only: frames the present view steps through (Media: Stepped images)
 handout: last | first | <slug> | <n>   # with steps: the frame the handout prints (default: the card's own image, else the last frame)
 reading-copy: false    # slides only: the document view, handout and web export leave the picture out; the screen's words still print
@@ -1746,6 +1747,30 @@ video plays muted rather than not at all. Presenter-view previews stay
 muted stills. A non-boolean value, or `sound: true` on a card that is not
 `type: video`, is a check 29 warning and the screen plays muted. The
 manifest carries `sound` only when it is true.
+
+**`type: audio` (additive, 2026-12-18).** An audio card names its file
+(`.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.wav`, `.flac`); audio is never
+matched by file name. It is heard, not seen: the screen plays it with sound
+while it is up, `once` by default (a song has an ending; each arrival starts
+it from the top), `playback: loop` for a bed, and a shot's `silent`,
+`playback=` and `advance` work as on a video. It starts the way a `sound`
+video does, inside the keypress that changed slide; a browser that still
+refuses plays it muted, and `r` after a click plays it again. The picture is
+the shot's `under=` backdrop (fitted, `dim=` as usual), else black. The handout
+and reading copy print a quiet tile with the card's `alt`, and the timing uses
+the file's real length as a video's.
+
+**`captions:` (additive, 2026-12-18).** On an audio or video card, a path (from
+the deck folder) to an `.srt` or `.vtt` file. While the media plays, the
+present view shows the cue under its current time as screen text: centred, in
+the deck's display serif, on a soft dark glow behind the words only, so a line
+reads over a busy picture; nothing between cues. For lyrics over a song, or
+words over a clip. The build reads the file into the page (no fetch, so it
+works from `file://`). The script, handout and reading copy never print the
+cues. A missing file, a path that is not `.srt`/`.vtt`, a file with no
+readable cue, or `captions:` on a card that is not audio or video is a check 29
+warning, and the screen plays without captions. The manifest carries
+`captions` (the path) only when it applies.
 
 **Shot overrides (additive, 2026-09-28).** The card's `playback:` and
 `sound:` are the clip's defaults; a shot's `playback=`, `sound` and `silent`

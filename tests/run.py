@@ -14,6 +14,7 @@ Layers (spec: Verification):
   - properties/                     structural invariants (never goldened)
   - corpus_props                    the corpus harness (check 21) over a
     synthetic /tmp tree — real content roots are never committed
+  - audio_props                     audio cards and `captions:` over a /tmp deck
   - playback_props                  card `playback:` (check 29) over a /tmp
     deck built from generated clips
   - ingest_props                    ingest.py name matching over a /tmp deck
@@ -55,7 +56,7 @@ sys.path.insert(0, str(TESTS))
 os.environ["ANIMATIC_WAYPOINT_TOKEN_FILE"] = os.devnull
 
 import build as build_mod  # noqa: E402
-from properties import (check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
+from properties import (audio_props, check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
                         ingest_props, include_props, kinds_props, link_props, timer_props, manifest_props, nav_props, playback_props,
                         quick_props, shared_media_props, timing_props, watch_props,
                         waypoint_props)
@@ -256,6 +257,18 @@ def main(argv=None) -> int:
     else:
         passed.append("playback")
         print("ok    playback")
+
+    # audio cards and captions (check 29): a throwaway deck from a generated tone
+    audio_errors: list = []
+    audio_props.check(audio_errors)
+    if audio_errors:
+        failed.append("audio")
+        print("FAIL  audio")
+        for e in audio_errors[:12]:
+            print(f"      {e}")
+    else:
+        passed.append("audio")
+        print("ok    audio")
 
     # includes: a throwaway deck of talk + section files
     include_errors: list = []

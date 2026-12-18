@@ -53,6 +53,36 @@
 
   /* full-bleed media ------------------------------------------------ */
   .media-zone { position: absolute; inset: 0; }
+  /* an audio card (type: audio): heard, not seen. Its zone is the `under=`
+     backdrop when the shot names one, else black. The label shows only in the
+     still view (?still, the contact sheet), so a sheet names the sound. */
+  .media-zone.audio { background: #000; }
+  .audio-label { display: none; }
+  .animatic-still .audio-label {
+    display: block; position: absolute; left: 50%; bottom: 8%; z-index: 3;
+    transform: translateX(-50%);
+    padding: 0.4em 1em; border: 1px dashed rgba(255, 255, 255, 0.35); border-radius: 0.4em;
+    font-family: var(--font-ui); font-size: 0.6em; color: rgba(255, 255, 255, 0.75);
+    background: rgba(0, 0, 0, 0.45); white-space: nowrap;
+  }
+  /* captions (card `captions:`): the cue under the media's currentTime,
+     centred in the deck's serif, with a soft dark glow behind the words only
+     so a line reads over a busy picture. Empty between cues. */
+  .media-captions {
+    position: absolute; inset: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 8vw; pointer-events: none;
+  }
+  .media-captions span {
+    font-family: var(--font-display); font-size: 1.7em; line-height: 1.3;
+    color: #fff; text-align: center; white-space: pre-line;
+    background: rgba(0, 0, 0, 0.5); border-radius: 0.4em;
+    box-shadow: 0 0 1.2em 0.8em rgba(0, 0, 0, 0.5);
+    padding: 0.1em 0.5em;
+    text-shadow: 0 0.04em 0.25em rgba(0, 0, 0, 0.8);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .media-captions span:empty { display: none; }
   .slide-media {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
@@ -1824,6 +1854,15 @@
     font-size: 0.85rem;
   }
 
+  body.view-document .media-captions, body.view-document .audio-label { display: none; }
+  /* an audio card in the handout: a quiet tile naming the sound */
+  .media-audio-tile { display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+    font-family: var(--font-ui); text-align: center; padding: 1rem; }
+  body.view-document .media-audio-tile {
+    border: 1.5px solid var(--doc-line); border-radius: 4px; padding: 1rem;
+  }
+  body.view-document .media-audio-tile .ph-slug { color: var(--doc-ink); font-size: 0.9rem; }
+  body.view-document .media-audio-tile .ph-type { color: var(--doc-muted); font-size: 0.8rem; }
   body.view-document .media-placeholder {
     position: static; display: flex; flex-direction: column; gap: 0.25rem;
     border: 1.5px dashed var(--doc-line); border-radius: 4px;
