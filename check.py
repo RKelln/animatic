@@ -174,6 +174,7 @@ REGISTER = [
     (54, "`layout=link` on a screen with no link on its own paragraph or quote: there is no address to show or encode, and the screen is laid out as usual", WARNING, "implemented: check.py + render.py"),
     (55, "an agent instruction that would be missed: an old `(Do: ...)` note, or a `{...}` that is read as spoken text (directly under a prose line, or never closed); write it as `{...}` on its own paragraph", WARNING, "enforced: talkparse.py"),
     (56, "a `do` screen whose typed line is a short command (three words or fewer, not a web address) and that has no `{...}` instruction: an agent helping the person sees the word but not what it is for", WARNING, "implemented: check.py"),
+    (57, "`place=` with nothing to place: a screen with no on-screen text, or `layout=titled`, which places its own heading", WARNING, "implemented"),
 ]
 
 DEFERRED = {
@@ -1199,6 +1200,26 @@ def check_30_dim_without_text(talk, resolver, report: Report) -> None:
                    line=mshot.line, screen=s.idx)
 
 
+def check_57_place_nothing(talk, resolver, report: Report) -> None:
+    """`place=` moves the slide's text; say so when there is none to move. A
+    `continue` screen may only have inherited the flag, so it is left alone."""
+    for s in talk.screens:
+        if s.shelf or not s.shots:
+            continue
+        shot = s.shots[0]
+        place = shot.flags.get("place")
+        if not place or (shot.chain and shot.chain != str(shot.line)):
+            continue
+        if shot.flags.get("layout") == "titled":
+            why = "layout=titled places its own heading"
+        elif not render.onscreen_blocks(s):
+            why = "the screen has no on-screen text"
+        else:
+            continue
+        report.add(57, WARNING, f"place={place} does nothing here: {why}",
+                   line=shot.line, screen=s.idx)
+
+
 def check_31_advance_not_video(talk, resolver, report: Report) -> None:
     """`advance` moves the deck on when a slide video ends. On an image, a
     placeholder or a live capture nothing ever ends, so the screen waits for
@@ -1350,6 +1371,7 @@ def run_checks(talk, resolver, source_text: str,
     check_28_footnotes(talk, resolver, source_text, report)
     check_29_playback(talk, resolver, report)
     check_30_dim_without_text(talk, resolver, report)
+    check_57_place_nothing(talk, resolver, report)
     check_31_advance_not_video(talk, resolver, report)
     check_32_under_backdrop(talk, resolver, report)
     check_33_steps(talk, resolver, report)

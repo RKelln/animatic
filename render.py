@@ -5541,6 +5541,10 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
     # bright. Defaults to the room's identity colour (theme handles it).
     if sflags.get("text") in ("light", "dark"):
         cls += f" text-{sflags['text']}"
+    # `place=top|bottom`: the text block sits at that end of the frame, so the
+    # middle of the picture stays clear (layout=titled places its own heading)
+    if sflags.get("place") in ("top", "bottom") and layout_name != "titled":
+        cls += f" place-{sflags['place']}"
     layout_name = flags.get("layout")
     piece_active = (layout_name == "piece") or ("piece" in flags)
     if ref is not None and flags.get("layout") in (None, "link") and "piece" not in flags:

@@ -349,6 +349,7 @@ Flags are the per-shot knobs. The top-level namespace is fixed:
 | `kb` | `in` / `out` / `zoom-top` | slow drift of the media layer inside a static lens; `zoom-top` is one slow push-in (about 30 s) anchored at the top edge that then holds, for a picture with lettering near its top |
 | `dim` | `0`–`1` | a dark scrim at that opacity, to keep on-screen text readable; on a screen with no on-screen text it is check 30's warning (fix a too-bright image in the file instead) |
 | `text` | `light` / `dark` | per-screen text treatment, overriding the theme default |
+| `place` | `top` / `center` / `bottom` | where the slide's text sits, all of it together (title, quote and its source, list, stat); `center` by default. `place=bottom` leaves the middle of the picture clear. Works with every layout but `titled`, with `fit=hero`, and on a screen with no media; `continue` inherits it (`place=center` puts the text back). `lower` and `credits` overlays and a `corner` timer keep their own places. Present view only. With no on-screen text, or with `layout=titled`, it is check 57's warning |
 | `live` | bare | a room screen: presented, never in the reading copy or the agent export (see "Screen kinds") |
 | `do` | bare | an exercise screen: presented, never in the reading copy, an exercise card in the home page and an Exercise section in the agent export (see "Screen kinds"); with `live` the screen is a room screen and check 53 warns |
 | `bg` | `#rrggbb` / `#rgb` / `auto` | the slide's ground colour, which is what shows in the letterbox of `fit=contain` media (and behind any transparent media). `auto` takes the media's own top-left colour (the mean of a 3x3 block; a video's first frame) at build time, so a picture on a flat ground meets its frame without a seam. `auto` on media with a transparent or unreadable corner, or on live capture, leaves the theme ground. Anything else is check 25's warning. With `auto`, and no `text=` on the shot or its card, the text colour follows the ground too (dark text on a bright ground, light on a dark one); a hex `bg` leaves `text=` alone, so pick it yourself |
@@ -447,7 +448,7 @@ function call — `layout=duo(side=…, object=…)` — and the parameter names
 **Flag interactions.** `dim` is ignored on `layout=piece` (a full-zone scrim
 would paint a box around the framed object). `kb` drift is not applied on
 `layout=piece` (the lens wraps full-bleed media only). Slide-level flags
-(`fit`, `layout=`, `text=`) are read from the screen's first shot; the same
+(`fit`, `layout=`, `text=`, `place=`) are read from the screen's first shot; the same
 flag on a `role=` shot is read but never duplicated. Media flags (`kb`, `dim`,
 `fit`) read from the media shot.
 

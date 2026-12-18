@@ -425,3 +425,9 @@ Not links: www.example.org, example.org/plain and `https://example.org/in-code`.
 > https://example.org/quoted
 
 > `example.org/typed`
+
+<!-- shot: river fit=hero place=bottom text=light -->
+### Hero at the bottom
+
+<!-- shot: river fit=hero place=top text=light -->
+### Hero at the top

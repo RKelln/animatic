@@ -228,6 +228,11 @@
        cannot see this class of bug). */
     pointer-events: none;
   }
+  /* place=top|bottom: the text sits at that end of the frame. Bottom is an auto
+     margin on an empty first item, not justify-content: flex-end, so text too
+     tall for the slide still overflows downward, where the fit can measure it. */
+  .animatic-slide:is(.place-top, .place-bottom) .screen-body { justify-content: flex-start; }
+  .animatic-slide.place-bottom .screen-body::before { content: ""; margin-top: auto; }
   /* ...but anything genuinely interactive inside the body keeps its input */
   .screen-body a, .screen-body button, .screen-body [tabindex] {
     pointer-events: auto;
@@ -574,6 +579,13 @@
     /* the code gives up height before the text has to shrink, down to a size
        a phone still reads from the back of the room */
     .link-qr { width: auto; max-width: 70vw; flex: 0 1 40vh; min-height: 20vh; }
+  }
+  /* place= on the side-by-side pair: the row's cross axis is the vertical one */
+  @media not all and (max-aspect-ratio: 1 / 1) {
+    .animatic-slide.link:is(.place-top, .place-bottom) .screen-body { justify-content: center; }
+    .animatic-slide.link.place-top .screen-body { align-items: flex-start; }
+    .animatic-slide.link.place-bottom .screen-body { align-items: flex-end; }
+    .animatic-slide.link.place-bottom .screen-body::before { display: none; }
   }
   /* reveal=timer: the countdown keeps its space but is hidden and stopped until its press */
   .animatic-slide .timer-plate.pending { visibility: hidden; }

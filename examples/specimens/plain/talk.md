@@ -461,6 +461,26 @@ A lower third naming the picture
 > A quote on a plate over a picture, long enough to wrap onto a second line.
 ~ The tour
 
+<!-- shot: river place=bottom dim=0.2 text=light -->
+> A quote at the bottom, the picture clear above it
+~ The tour
+
+<!-- shot: river place=bottom text=light -->
+> A longer quote at the bottom of the frame, long enough to wrap onto a second line, so the plate grows upward from the same edge.
+~ The tour
+
+<!-- shot: river place=top text=light -->
+### A title at the top
+#### And its subtitle
+
+<!-- shot: river place=bottom layout=link text=light -->
+### A link at the bottom
+[example.org/page](https://example.org/page)
+
+<!-- shot: river place=bottom text=light -->
+### Bottom text beside a corner timer
+[Timer: 5:00 corner]
+
 <!-- shot: black -->
 A beat of silence before the end.
 

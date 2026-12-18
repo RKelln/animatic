@@ -48,6 +48,7 @@ No look value lives outside a token or a theme layer.
 | media shot (full bleed) | `.media-zone` + `.slide-media`, object-fit cover; `fit` = contain on a media-only slide, HERO text (max-size) when the slide carries text; `piece` = the media floats as a framed object (natural size, border + shadow on the image itself, never a container box) | `figure.shot` |
 | `kb=in/out` | slow single drift (22 s), reduced-motion off | static |
 | `dim=N` | solid `--stage-dim` at opacity N | none |
+| `place=top/bottom` | `.place-top` / `.place-bottom` on the slide: `.screen-body` packs to that end, inside its usual padding | none |
 | fenced code | `.code-block` `<pre>`: `--font-mono`, left-aligned, a plate from `--quote-panel-bg` + `--quote-panel-shadow` with a hairline edge and an accent rule; shrinks to 75%, `fit=hero` grows it | `pre.code-block`: tinted `--doc-callout-bg` panel, accent rule, wraps |
 | timer token (`[Timer: 8:00]`) | `.timer-plate`: `--font-display` digits in fixed cells (block: large in the flow; inline: at its text's size; `corner`: a plate from `--stage-bg` at 90%, hairline edge, `--quote-panel-shadow`, lower right); `--stage-alert` at zero and overtime | one quiet line, `8 minute timer` (`.timer-note`, `--doc-muted`) |
 | heading card | `.slide-title`, display serif | `.screen-heading` |

@@ -107,7 +107,7 @@ LAYOUT_ALIASES = {"url": "link"}   # `layout=url` is `layout=link`
 # Known flags (spec: The shot directive Tier B table — per-shot flags; role/layout now config flags).
 KNOWN_FLAGS = ("kb", "dim", "fit", "text", "advance", "playback", "sound", "silent",
                "under", "blur", "anchor", "still", "reveal", "live", "do", "waypoint", "bg",
-               "bullets")
+               "bullets", "place")
 # `bg=#rrggbb` / `#rgb` / `auto`: the ground behind slide media (the letterbox).
 # `auto` takes the media's own top-left pixel at build time.
 # A CSS named colour (`bg=black`, `bg=navy`) is also accepted, case-insensitively.
@@ -302,6 +302,9 @@ SOUND_VALUES = ("true", "false")
 BLUR_MAX = 100
 # `anchor=` places an `under=` media that is smaller than the frame
 ANCHOR_VALUES = ("top", "center", "bottom")
+# `place=` sets the slide's text at the top or bottom of the frame, so the
+# middle of the picture behind it stays clear
+PLACE_VALUES = ("top", "center", "bottom")
 # `bullets=` (and the frontmatter `bullets:` default): the marker a bulleted
 # list shows on the slide. `none` is the default: items without a marker, set
 # apart by space. Print keeps a bullet for `none` and `dot` and prints the
@@ -1633,6 +1636,12 @@ def _apply_flag(shot: Shot, name: str, value: str, token: str) -> None:
         shot.warnings.append(
             f"check 25: {token!r}: anchor places the media on the frame, "
             f"anchor={', anchor='.join(ANCHOR_VALUES)} — token ignored"
+        )
+        return
+    if name == "place" and value not in PLACE_VALUES:
+        shot.warnings.append(
+            f"check 25: {token!r}: place is where the slide's text sits, "
+            f"place={', place='.join(PLACE_VALUES)} — token ignored"
         )
         return
     if name == "silent":

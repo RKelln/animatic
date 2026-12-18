@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `place=top` or `place=bottom` on a shot sets the slide's text at that end of the frame,
+  so the middle of the picture stays clear: `<!-- shot: river dim=0.2 place=bottom -->`.
+  Check 57 warns when there is nothing to place.
 - Audio cards (`type: audio`, an `.mp3` and the like) play: the screen plays the file with
   sound, once by default (`playback: loop` for a bed), over the shot's `under=` backdrop or
   black. They were built as a broken `<img>`. The handout prints a quiet tile with the alt.
