@@ -6,6 +6,11 @@ in headless Chromium at a real projector size, and tile the shots into one
 image, each labelled with its number, title and shot flags. A slide the fitter
 gave up on (data-fit="floor": its text is clipped) gets a red frame.
 
+Slides are shot in the present view's still mode (`?still`): no media plays, a
+video shows its handout still (card `still:`, shot `still=`, default a quarter
+of the way in). A slide whose screenshot fails is logged and drawn as a dark
+red tile; the rest of the sheet still renders.
+
     python3 tools/contact-sheet.py examples/specimens/hero/talk.md sheet.png
     python3 tools/contact-sheet.py TALK sheet.png --theme workshop
     python3 tools/contact-sheet.py TALK sheet.png --size 1280x800 --only 5-9,12
@@ -25,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -71,24 +77,53 @@ def label_for(cue: dict) -> tuple[str, str]:
     return title, " ".join(bits)
 
 
-def shoot(chromium: str, page: Path, n: int, w: int, h: int, dest: Path) -> bool:
+def still_url(page: Path, n: int | None = None) -> str:
+    # `?still`: the present view's still mode (PAGER_JS), where no media loads
+    # or plays and a slide video shows its handout still. A playing or
+    # buffering video keeps fetching, and Chromium holds virtual time while a
+    # fetch is pending, so --virtual-time-budget could wait on it for minutes.
+    return page.as_uri() + "?still" + (f"#{n}" if n else "")
+
+
+SHOT_TIMEOUT = 60
+
+
+def shoot(chromium: str, page: Path, n: int, w: int, h: int, dest: Path) -> str | None:
+    """Screenshot slide n to dest. None on success, else why it failed (one
+    retry first: a snap Chromium start now and then hangs under load)."""
     # one browser per slide: the hash opens the deck on that slide, and the
     # virtual-time budget lets the fade, the fonts and the fitter settle
-    url = page.as_uri() + f"#{n}"
-    proc = subprocess.run(
-        [chromium, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-         "--mute-audio", f"--window-size={w},{h}", "--virtual-time-budget=4000",
-         f"--screenshot={dest}", url],
-        capture_output=True, text=True, timeout=120)
-    return proc.returncode == 0 and dest.exists()
+    why = None
+    for _ in range(2):
+        try:
+            proc = subprocess.run(
+                [chromium, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                 "--mute-audio", f"--window-size={w},{h}", "--virtual-time-budget=4000",
+                 f"--screenshot={dest}", still_url(page, n)],
+                capture_output=True, text=True, timeout=SHOT_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            why = f"timed out after {SHOT_TIMEOUT}s"
+            continue
+        except OSError as e:
+            return f"could not start chromium: {e}"
+        if proc.returncode == 0 and dest.exists():
+            return None
+        tail = (proc.stderr or "").strip().splitlines()[-1:] or [""]
+        why = f"chromium exit {proc.returncode} {tail[0][:120]}".strip()
+    return why
 
 
 def fit_states(chromium: str, page: Path, w: int, h: int) -> dict[str, str]:
-    """{slide id: data-fit} as the pager left it at this window size."""
-    dom = subprocess.run(
-        [chromium, "--headless=new", "--no-sandbox", "--disable-gpu", f"--window-size={w},{h}",
-         "--virtual-time-budget=4000", "--dump-dom", page.as_uri()],
-        capture_output=True, text=True, timeout=120).stdout
+    """{slide id: data-fit} as the pager left it at this window size ({} if
+    the browser fails: the sheet then just has no fit marks)."""
+    try:
+        dom = subprocess.run(
+            [chromium, "--headless=new", "--no-sandbox", "--disable-gpu", f"--window-size={w},{h}",
+             "--virtual-time-budget=4000", "--dump-dom", still_url(page)],
+            capture_output=True, text=True, timeout=SHOT_TIMEOUT * 2).stdout
+    except (subprocess.TimeoutExpired, OSError) as e:
+        print(f"contact-sheet: fit states unavailable ({type(e).__name__}); no red frames", file=sys.stderr)
+        return {}
     out = {}
     for m in re.finditer(r"<section\b[^>]*>", dom):
         tag = m.group(0)
@@ -127,6 +162,7 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=6, help="browsers at once (default 6)")
     a = ap.parse_args()
 
+    t0 = time.monotonic()
     chromium = chromium_path()
     if not chromium:
         print("contact-sheet: chromium not found on PATH", file=sys.stderr)
@@ -156,7 +192,10 @@ def main() -> int:
         with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
             futs = {n: pool.submit(shoot, chromium, page, n, w, h, frames / f"{n:03d}.png") for n in picks}
             fits = fit_states(chromium, page, w, h)
-            shot_ok = {n: f.result() for n, f in futs.items()}
+            shot_err = {n: f.result() for n, f in futs.items()}
+        for n, why in shot_err.items():
+            if why:
+                print(f"contact-sheet: slide {n}: screenshot failed: {why}", file=sys.stderr)
 
         tw = a.thumb
         th = round(tw * h / w)
@@ -175,12 +214,19 @@ def main() -> int:
             cue = cues[n - 1]
             x = pad + (k % cols) * (tw + pad)
             y = head + (k // cols) * (th + cap + pad)
-            if shot_ok[n]:
-                im = Image.open(frames / f"{n:03d}.png").convert("RGB").resize((tw, th), Image.LANCZOS)
+            im = None
+            if not shot_err[n]:
+                try:
+                    im = Image.open(frames / f"{n:03d}.png").convert("RGB").resize((tw, th), Image.LANCZOS)
+                except OSError as e:
+                    shot_err[n] = f"unreadable screenshot: {e}"
+                    print(f"contact-sheet: slide {n}: {shot_err[n]}", file=sys.stderr)
+            if im is not None:
                 sheet.paste(im, (x, y))
             else:
                 d.rectangle([x, y, x + tw, y + th], fill=(90, 0, 0))
                 d.text((x + 8, y + 8), "screenshot failed", fill=(255, 255, 255), font=f_title)
+                d.text((x + 8, y + 30), fit_text(d, shot_err[n], f_small, tw - 16), fill=(255, 220, 220), font=f_small)
             fit = fits.get(cue["id"])
             if fit == "floor":
                 floors += 1
@@ -197,7 +243,9 @@ def main() -> int:
         out = Path(a.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(out, optimize=True)
-        print(f"contact-sheet: {len(picks)} slides -> {out}" + (f"  ({floors} clipped at the floor)" if floors else ""))
+        failed = sum(1 for v in shot_err.values() if v)
+        print(f"contact-sheet: {len(picks)} slides -> {out}" + (f"  ({floors} clipped at the floor)" if floors else "")
+              + (f"  ({failed} screenshots failed)" if failed else "") + f"  [{time.monotonic() - t0:.0f}s]")
         return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)

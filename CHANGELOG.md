@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `tools/contact-sheet.py` no longer hangs on decks with video: it shoots the present
+  view's new still mode (`present/index.html?still`), where no media loads or plays and
+  a slide video shows its handout still (card `still:`, shot `still=`). A slide whose
+  screenshot fails or times out is logged and drawn as a red tile instead of ending the
+  sheet; the sheet prints how long it took.
 - Check 40 also warns when a stepped-image screen has spoken text and no `[next]` marks.
 - `animatic export` writes a talk as one markdown file with every include filled in, to
   hand to someone. `--zip` adds the media its screens use (only the pictures a pool

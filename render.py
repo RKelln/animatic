@@ -586,6 +586,10 @@ def media_html(ref: MediaRef, shot_flags: dict | None = None, css_class: str = "
                 # request held one of the browser's six connections to the
                 # host, and the images queued behind them never loaded.
                 attrs = f'{muted}{loop} playsinline preload="none" data-autoplay{once}{sound}{adv}'
+                if ref.doc_file:
+                    # the handout's still of this video (card `still:`, shot
+                    # `still=`): the still view (`?still`) shows it instead
+                    attrs += f' data-still="{html.escape("../" + ref.doc_file)}"'
                 if chain:
                     attrs += f' data-chain="{html.escape(chain)}"'
             else:
@@ -942,6 +946,32 @@ PAGER_JS = """
   "use strict";
   var slides = Array.prototype.slice.call(
     document.querySelectorAll(".animatic-slide"));
+  // Still view (`present/index.html?still#N`, for screenshots: the contact
+  // sheet): no media loads or plays. A slide video becomes its handout still
+  // (card `still:`, shot `still=`); one with no still stays a stopped video
+  // that loads only its first frame; audio never starts. A headless
+  // screenshot waits for its virtual-time budget, and pending media fetches
+  // hold virtual time still, so a playing or buffering video can stall it.
+  if (/(?:^\\?|&)still(?:=|&|$)/.test(location.search)) {
+    document.documentElement.classList.add("animatic-still");
+    var sv = document.querySelectorAll("video.media-video, audio");
+    for (var svi = 0; svi < sv.length; svi++) {
+      var mv = sv[svi];
+      var still = mv.getAttribute("data-still");
+      if (still && mv.tagName === "VIDEO") {
+        var im = document.createElement("img");
+        im.className = mv.className.replace(/\\bmedia-video\\b/, "media-image");
+        im.src = still;
+        im.alt = mv.getAttribute("aria-label") || "";
+        mv.parentNode.replaceChild(im, mv);
+        continue;
+      }
+      mv.removeAttribute("data-autoplay");
+      mv.removeAttribute("autoplay");
+      mv.preload = mv.tagName === "VIDEO" ? "metadata" : "none";
+      try { mv.pause(); } catch (err) { /* never break nav */ }
+    }
+  }
   var panel = document.getElementById("notes-panel");
   var fill = document.getElementById("progress-fill");
   var curEl = document.getElementById("slide-cur");
@@ -5183,6 +5213,12 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
                                           alt=ref.alt)
             elif "off" not in reveal_modes(flags) and under_ref is None:
                 frames = [resolver.resolve(n) for n in ref.steps]
+        if flags.get("still") and ref.doc_file and not ref.live:
+            # the shot's own `still=` frame beats the card's (a video's
+            # data-still, which the still view shows; see PAGER_JS)
+            own = resolver.doc_still(ref, flags["still"])
+            if own:
+                ref = dataclasses.replace(ref, doc_file=own)
         inner.append(media_zone_html(ref, dict(flags), chain=mshot.chain, under=under_ref,
                                      frames=frames))
 

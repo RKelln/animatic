@@ -33,7 +33,7 @@ SKILL = ROOT / "skills" / "animatic" / "SKILL.md"
 # Undocumented as of 2026-12-03.  Document one and delete its line here.
 KNOWN_GAPS = {
     "art-gaps.py", "make-fixture-poster.py",
-    "contact-sheet.py --thumb", "contact-sheet.py --frames", "contact-sheet.py --jobs",
+    "contact-sheet.py --thumb", "contact-sheet.py --jobs",
     "contact-sheet.py --cols", "find-talkfile.py --outdir", "timing-report.py --top",
     "web-video.py --sound",
 }

@@ -98,7 +98,8 @@ off hero (lower thirds, credits, black beats, drift, dim, text and ground colour
     python3 tests/browser_specimens.py
 
 The sheet is every slide as a thumbnail, labelled with its number, heading, flags and
-the pager's fit scale, with a red frame on a slide clipped at the fit floor. The test is
+the pager's fit scale, with a red frame on a slide clipped at the fit floor. Videos show
+their handout still (still mode, `docs/reference.md`, "Contact sheet"). The test is
 the automated half: each specimen deck in both themes at 1920x1080, 1280x720, 1280x800
 and 1024x768 fails on a slide at the fit floor, a line of text within 1.5% of the
 frame, or a bullet hanging out of the safe area. Given deck paths it checks those

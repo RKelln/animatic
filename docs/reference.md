@@ -231,6 +231,15 @@ words, timers and video, by movement and by screen.
 Every slide as one thumbnail sheet, with a red frame on a slide that is clipped even
 at the smallest text size. Needs Chromium. See `docs/styling.md`.
 
+The slides are shot in the present view's **still mode**, `present/index.html?still#N`:
+no video or audio loads or plays, and a slide video shows its handout still instead (the
+card's `still:`, the shot's `still=`, by default a quarter of the way in; a video with no
+still stays stopped on its first frame). A headless screenshot waits out a virtual-time
+budget, and a video that is buffering or playing can hold that clock for minutes. A
+slide whose screenshot fails (60 s, one retry) is logged and drawn as a dark red tile
+naming the error; the rest of the sheet renders. `--frames` copies are the same still
+view, so a video slide's frame there is the handout JPEG (1100 px), not full size.
+
 ## Reading-copy audit and skill
 
     python3 tools/reading-audit.py <talkfile>

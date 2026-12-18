@@ -318,6 +318,13 @@ def check(errors: list) -> None:
                 err(errors, f"playback: {name} must carry data-autoplay, not autoplay: {t}")
             if 'preload="none"' not in t:
                 err(errors, f"playback: {name} must be preload=\"none\": {t}")
+            # still mode (`?still`, the contact sheet) swaps each slide video
+            # for its handout still: the tag names it, and the file exists
+            m = re.search(r'data-still="\.\./([^"]+)"', t)
+            if not m or not (out_a / m.group(1)).is_file():
+                err(errors, f"playback: {name} needs a data-still naming a built still: {t}")
+        if "animatic-still" not in present:
+            err(errors, "playback: the pager has no still mode (?still)")
 
         for name in ("clip-loop.mp4", "clip-default.mp4", "clip-typo.mp4",
                      "clip-shot-loop.mp4", "clip-shot-pingpong.mp4"):
