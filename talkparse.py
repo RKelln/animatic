@@ -107,7 +107,7 @@ LAYOUT_ALIASES = {"url": "link"}   # `layout=url` is `layout=link`
 # Known flags (spec: The shot directive Tier B table — per-shot flags; role/layout now config flags).
 KNOWN_FLAGS = ("kb", "dim", "fit", "text", "advance", "playback", "sound", "silent",
                "under", "blur", "anchor", "still", "reveal", "live", "do", "waypoint", "bg",
-               "bullets", "place")
+               "bullets", "place", "clear")
 # `bg=#rrggbb` / `#rgb` / `auto`: the ground behind slide media (the letterbox).
 # `auto` takes the media's own top-left pixel at build time.
 # A CSS named colour (`bg=black`, `bg=navy`) is also accepted, case-insensitively.
@@ -305,6 +305,10 @@ ANCHOR_VALUES = ("top", "center", "bottom")
 # `place=` sets the slide's text at the top or bottom of the frame, so the
 # middle of the picture behind it stays clear
 PLACE_VALUES = ("top", "center", "bottom")
+# `clear` / `clear=N`: N seconds after the slide arrives its text fades out, and
+# its `dim` with it, so the picture or video behind is seen whole
+CLEAR_DEFAULT = "4"
+CLEAR_MAX = 600
 # `bullets=` (and the frontmatter `bullets:` default): the marker a bulleted
 # list shows on the slide. `none` is the default: items without a marker, set
 # apart by space. Print keeps a bullet for `none` and `dot` and prints the
@@ -1644,6 +1648,15 @@ def _apply_flag(shot: Shot, name: str, value: str, token: str) -> None:
             f"place={', place='.join(PLACE_VALUES)} — token ignored"
         )
         return
+    if name == "clear":
+        value = value or CLEAR_DEFAULT
+        if not re.fullmatch(r"\d+(\.\d+)?", value) or float(value) > CLEAR_MAX:
+            shot.warnings.append(
+                f"check 25: {token!r}: clear is how many seconds the slide's text "
+                f"stays before it fades out, clear=0 to clear={CLEAR_MAX} "
+                f"(clear alone is {CLEAR_DEFAULT}) — token ignored"
+            )
+            return
     if name == "silent":
         if value:
             shot.warnings.append(
@@ -1794,11 +1807,11 @@ def _resolve_continue(shot: Shot, screens: list, talk) -> None:
         prev.chain = str(prev.line)
     shot.chain = prev.chain
     shot.slug = prev.slug
-    own = {f for f in ("live", "do") if f in shot.flags}
+    own = {f for f in ("live", "do", "clear") if f in shot.flags}
     shot.flags = {**prev.flags, **shot.flags}
-    for f in ("live", "do"):
+    for f in ("live", "do", "clear"):
         if f not in own:
-            shot.flags.pop(f, None)     # live-only / exercise belongs to one screen
+            shot.flags.pop(f, None)     # live-only / exercise / clear belongs to one screen
 
 
 def _run_start(raw_blocks: list, i: int) -> int:

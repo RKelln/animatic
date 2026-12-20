@@ -120,6 +120,7 @@ a new screen on the same media (the video keeps playing; flags carry, text does 
 | `kb=in\|out\|zoom-top` | slow drift (fills the frame) |
 | `dim=0.4` · `text=light\|dark` · `bg=#hex\|auto` | readability over a picture; `dim` only with on-screen text (check 30) |
 | `place=top\|bottom` | the slide's text at that end of the frame, so the middle of the picture shows |
+| `clear` · `clear=3` | the text, and the `dim`, fade out after that many seconds (bare: 4), leaving the picture or video; for a key press instead, follow with `<!-- shot: continue dim=0 -->` and no text |
 | `role=stat\|lower\|credits\|paraphrase` | the next paragraph is that role's payload; write it on the media shot, not a second shot |
 | `layout=split\|duo\|piece\|titled\|cols\|link` | `split` for screenshots, `cols` for 4-8 short items, `link` for an address with a QR code |
 | `reveal` (or `=list`, `=quote`, `=timer`, `list+timer`) | step items/quotes/timer one press at a time; bare `reveal` steps everything in written order |

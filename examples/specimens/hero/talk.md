@@ -429,5 +429,8 @@ Not links: www.example.org, example.org/plain and `https://example.org/in-code`.
 <!-- shot: river fit=hero place=bottom text=light -->
 ### Hero at the bottom
 
+<!-- shot: river fit=hero dim=0.5 clear text=light -->
+### Hero that clears
+
 <!-- shot: river fit=hero place=top text=light -->
 ### Hero at the top

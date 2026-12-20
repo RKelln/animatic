@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `clear=3` on a shot fades the slide's text out 3 seconds after it arrives (bare `clear`:
+  4), and its `dim` with it: a title, then the video behind it at full brightness.
+  Check 58 warns when it does nothing.
 - `place=top` or `place=bottom` on a shot sets the slide's text at that end of the frame,
   so the middle of the picture stays clear: `<!-- shot: river dim=0.2 place=bottom -->`.
   Check 57 warns when there is nothing to place.

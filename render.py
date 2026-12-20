@@ -843,6 +843,19 @@ def reveal_arrival(screen: "Screen") -> int:
     return 1 if (part != "source" and first is blk) else 0
 
 
+def clear_blocked(screen: "Screen") -> Optional[str]:
+    """Why `clear` can do nothing on this screen (check 58), or None."""
+    if screen.media_shot is None:
+        return "the screen has no picture or video behind the text"
+    if not onscreen_blocks(screen):
+        return "the screen has no on-screen text"
+    if screen.timer is not None:
+        return "a countdown would fade out with the text"
+    if reveal_steps(screen):
+        return "the text appears by key press (reveal) and could fade before it is shown"
+    return None
+
+
 def has_revealable_list(screen: "Screen") -> bool:
     return reveal_list_block(screen) is not None
 
@@ -1158,6 +1171,15 @@ PAGER_JS = """
     return aside ? aside.innerHTML : "";
   }
 
+  // `clear=N`: every arrival shows the text again and starts its wait over,
+  // also on a slide you return to while it is still held with its text gone.
+  function restartClear(slide) {
+    if (!slide.classList.contains("clears")) return;
+    slide.classList.remove("clears");
+    void slide.offsetWidth;
+    slide.classList.add("clears");
+  }
+
   function restartMotion(slide) {
     // Ken Burns drift is a CSS animation on the kb image (compositor
     // thread, translate only). Restart it fresh on every arrival so each
@@ -1226,6 +1248,7 @@ PAGER_JS = """
       slides[cur].style.opacity = "";
     }
     if (cur !== lastCur) {
+      restartClear(slides[cur]);
       var carried = carryChain(slides[lastCur], slides[cur]);
       lastCur = cur;
       if (!carried) restartMotion(slides[cur]);
@@ -2837,6 +2860,7 @@ PRESENTER_JS = r"""
     var notes = clone.querySelector(".notes");
     if (notes && notes.parentNode) notes.parentNode.removeChild(notes);
     clone.classList.add("active");
+    clone.classList.remove("clears");   // the speaker's preview keeps the text
     // A preview is a look, not a playback, and a second <video> costs a decoder
     // (a machine with hardware decoding has only a handful: the presenter's
     // previews were starving the deck's own video). So no <video> goes into the
@@ -5545,6 +5569,10 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
     # middle of the picture stays clear (layout=titled places its own heading)
     if sflags.get("place") in ("top", "bottom") and layout_name != "titled":
         cls += f" place-{sflags['place']}"
+    # `clear=N`: the text and the dim fade out N seconds after arrival
+    clear_s = sflags.get("clear") if not clear_blocked(screen) else None
+    if clear_s is not None:
+        cls += " clears"
     layout_name = flags.get("layout")
     piece_active = (layout_name == "piece") or ("piece" in flags)
     if ref is not None and flags.get("layout") in (None, "link") and "piece" not in flags:
@@ -5567,7 +5595,9 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
             lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
             lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
             cls += " text-dark" if lum > 0.18 else " text-light"
-    bg_attr = f' style="background:{bg_val}"' if bg_val else ""
+    styles = ([f"background:{bg_val}"] if bg_val else []) + (
+        [f"--clear-after:{float(clear_s):g}s"] if clear_s is not None else [])
+    bg_attr = f' style="{";".join(styles)}"' if styles else ""
     slide_inner = "".join(inner)
     # a shelf screen names its section, so the pager can keep paging inside it
     quick_attr = (f' data-quick="{html.escape(screen.section[0], quote=True)}"'

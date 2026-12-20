@@ -233,6 +233,14 @@
      tall for the slide still overflows downward, where the fit can measure it. */
   .animatic-slide:is(.place-top, .place-bottom) .screen-body { justify-content: flex-start; }
   .animatic-slide.place-bottom .screen-body::before { content: ""; margin-top: auto; }
+  /* clear=N: the text and the dim over the picture fade out together, N seconds
+     after the slide arrives. `leaving` keeps the same animation, so the text
+     does not flash back while the slide is held under the next one. The still
+     view and the presenter's previews keep the text. */
+  @keyframes clear-away { to { opacity: 0; } }
+  :root:not(.animatic-still) .animatic-slide.clears:is(.active, .leaving) :is(.screen-body, .dim) {
+    animation: clear-away var(--clear-fade, 2.5s) ease-in-out var(--clear-after, 4s) forwards;
+  }
   /* ...but anything genuinely interactive inside the body keeps its input */
   .screen-body a, .screen-body button, .screen-body [tabindex] {
     pointer-events: auto;

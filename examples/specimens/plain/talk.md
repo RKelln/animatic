@@ -477,6 +477,9 @@ A lower third naming the picture
 ### A link at the bottom
 [example.org/page](https://example.org/page)
 
+<!-- shot: river dim=0.5 clear=3 text=light -->
+### A title that clears after three seconds
+
 <!-- shot: river place=bottom text=light -->
 ### Bottom text beside a corner timer
 [Timer: 5:00 corner]
