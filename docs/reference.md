@@ -11,6 +11,8 @@ The commands behind the README's quick start: build, serve, pack, handout PDF, w
     animatic decks [--json]
     animatic pack  [DECK] [--out DIR] [--strict] [--verify] [--inert]
     animatic export [DECK] [--zip] [--max-size SIZE] [--out PATH]
+    animatic video [DECK] [--voice NAME] [--speed N] [--only N-M] [--live] [--public] [--size WxH] [--jobs N] [--out PATH]
+                                        # one .mp4 of the talk: docs/video-export.md
     animatic token [--show|--check]
 
 `DECK` is a talkfile, a folder holding one (its `talk.md`, or its only

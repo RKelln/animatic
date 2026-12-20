@@ -20,6 +20,7 @@ Layers (spec: Verification):
   - ingest_props                    ingest.py name matching over a /tmp deck
   - link_props                      layout=link and the QR encoder in qr.py
   - export_props                    `animatic export`: one file, and a zip that builds alike
+  - video_props                     `animatic video`: what is said and when (no browser or ffmpeg)
   - docs_props                      the docs and skills/animatic name what the code does
 
 Per fixture profile the runner: builds twice into temp dirs and requires the
@@ -59,7 +60,7 @@ import build as build_mod  # noqa: E402
 from properties import (audio_props, check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
                         ingest_props, include_props, kinds_props, link_props, timer_props, manifest_props, nav_props, playback_props,
                         quick_props, shared_media_props, timing_props, watch_props,
-                        waypoint_props)
+                        video_props, waypoint_props)
 from properties.common import Fixture, load_meta_source  # noqa: E402
 
 GOLDEN_FILES = ("cues.json", "media-manifest.json")
@@ -369,6 +370,18 @@ def main(argv=None) -> int:
     else:
         passed.append("export")
         print("ok    export")
+
+    # animatic video: the script's words and times, video.yaml, captions
+    video_errors: list = []
+    video_props.check(video_errors)
+    if video_errors:
+        failed.append("video")
+        print("FAIL  video")
+        for e in video_errors[:12]:
+            print(f"      {e}")
+    else:
+        passed.append("video")
+        print("ok    video")
 
     # docs and the authoring skill keep up with the code
     docs_errors: list = []

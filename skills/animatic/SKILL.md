@@ -176,6 +176,7 @@ Run from the animatic repo (or `uv run animatic …` there; `python3 build.py` /
     python3 tools/contact-sheet.py talk.md sheet.png   # every slide on one image (needs Chromium); look at it
     animatic pack talk.md                     # sealed, verifiable copy for the venue; present from file://
     animatic export talk.md [--zip]           # the script to hand on: one .md with includes written in; --zip adds its media (--max-size 50MB)
+    animatic video talk.md [--only 1-8]       # one .mp4 with a generated voice or recordings; video.yaml beside the talk (docs/video-export.md)
 
 Then the reading copy: `skills/reading-copy/SKILL.md` audits and fixes the handout and
 web page for one talk. Workshop home page and agent brief: `tools/web-export.py --home`

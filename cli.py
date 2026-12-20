@@ -52,6 +52,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -61,6 +62,7 @@ from typing import Optional
 import build as build_mod
 import check as check_mod
 import talkexport
+import videoexport
 
 ROOT = Path(__file__).resolve().parent
 PACK_FORMAT = "animatic.pack.v1"
@@ -767,6 +769,61 @@ def cmd_export(argv: list) -> int:
 
 
 # ---------------------------------------------------------------------------
+# video
+# ---------------------------------------------------------------------------
+
+def _frame_size(value: str) -> tuple:
+    m = re.fullmatch(r"(\d{3,4})x(\d{3,4})", value.lower())
+    if not m or any(int(v) % 2 for v in m.groups()):
+        raise argparse.ArgumentTypeError("write WIDTHxHEIGHT in even numbers, like 1920x1080")
+    return int(m.group(1)), int(m.group(2))
+
+
+def cmd_video(argv: list) -> int:
+    deck, rest = _split_deck(argv)
+    ap = argparse.ArgumentParser(prog="animatic video",
+                                 description="The talk as one video file: the slides, timed to a "
+                                             "generated voice or your own recordings.")
+    ap.add_argument("--out", metavar="PATH",
+                    help="output .mp4, or a folder to put it in (default: <slug>.mp4 in the "
+                         "current directory); a .srt of the captions goes beside it")
+    ap.add_argument("--voice", help="the voice's name (default: video.yaml, else af_heart)")
+    ap.add_argument("--speed", type=float, help="how fast it speaks (default: video.yaml, else 0.85)")
+    ap.add_argument("--only", metavar="N-M", help="these slides only, like 1-8,12: a preview")
+    ap.add_argument("--live", action="store_true",
+                    help="keep `live` screens (breaks, questions); they are left out")
+    ap.add_argument("--public", action="store_true",
+                    help="show a still in place of every clip whose card says `web-video: false`")
+    ap.add_argument("--size", type=_frame_size, default=(1920, 1080), metavar="WxH",
+                    help="frame size (default 1920x1080)")
+    ap.add_argument("--jobs", type=int, default=4, help="browsers at once (default 4)")
+    a = ap.parse_args(rest)
+    if a.speed is not None and a.speed <= 0:
+        ap.error("--speed must be above 0")
+    talk = resolve_deck(deck)
+    out = Path(a.out or ".").expanduser().resolve()
+    if out.is_dir():
+        out = out / (deck_slug(talk) + ".mp4")
+    if out.suffix.lower() != ".mp4":
+        raise DeckError("--out must be a folder or end in .mp4")
+    try:
+        done = videoexport.export(talk, out, voice=a.voice, speed=a.speed, only=a.only, live=a.live,
+                                  public=a.public, size=a.size, jobs=a.jobs,
+                                  say=lambda s: print(s, flush=True))
+    except videoexport.VideoError as exc:
+        print(f"animatic video: {exc}", file=sys.stderr)
+        return 1
+    clock = videoexport.clock
+    print(f"exported : {done['out']}")
+    print(f"           {clock(done['seconds'])}, {talkexport.show_size(done['out'].stat().st_size)}, "
+          f"{done['slides']} slides ({done['fresh']} rendered now), took {clock(done['took'])}")
+    print(f"captions : {done['srt']}")
+    for t, name in done["chapters"]:
+        print(f"chapter  : {clock(t):>7}  {name}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # dispatch
 # ---------------------------------------------------------------------------
 
@@ -777,6 +834,7 @@ VERBS = {
     "decks": cmd_decks,
     "pack": cmd_pack,
     "export": cmd_export,
+    "video": cmd_video,
     "token": cmd_token,
 }
 
@@ -794,6 +852,9 @@ USAGE = """animatic — decks, checks, builds and packs under one name
   animatic export [DECK] [--zip] [--max-size SIZE] [--out PATH]
                                         the talk as one markdown file, includes
                                         written in; --zip adds its media
+  animatic video [DECK] [--voice NAME] [--speed N] [--only N-M] [--public] [--out PATH]
+                                        the talk as one .mp4, with a generated voice
+                                        or your recordings
   animatic token [--show|--check]       store or inspect the waypoint token
                                         (kept in ~/.config/animatic/waypoint-token)
 

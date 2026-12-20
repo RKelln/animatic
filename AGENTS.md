@@ -26,7 +26,7 @@ missing browser exit 77 (skipped), they do not fail.
 - `corpus.yaml` lists the content roots the corpus harness scans. It is **not tracked**
   (it names where your talks live); copy `corpus.example.yaml` to `corpus.yaml` and
   edit it. With none, the harness checks `examples/` and says so.
-- `cli.py`: the `animatic` dispatcher (`build`, `check`, `serve`, `decks`, `pack`, `export`, `token`).
+- `cli.py`: the `animatic` dispatcher (`build`, `check`, `serve`, `decks`, `pack`, `export`, `video`, `token`).
   The verbs own deck identity and exit codes; `build.py`/`check.py` stay the
   importable plumbing they call.
 - `templates/`: `cards.yaml`, `gen-log.md`, `style.md` as new decks inherit them.
@@ -47,6 +47,7 @@ missing browser exit 77 (skipped), they do not fail.
     animatic pack  [DECK] --inert                  # a copy that cannot publish waypoints: safe to hand out
     animatic export [DECK] [--out PATH]            # the whole talk as one markdown file, includes written in (talkexport.py)
     animatic export [DECK] --zip [--max-size 50MB] # ...as a zip with the media its screens use; bigger files left out
+    animatic video [DECK] [--voice NAME] [--speed N] [--only N-M] [--live] [--public] [--out PATH]   # the talk as one .mp4 with a generated voice or recordings (docs/video-export.md; needs chromium, ffmpeg and a tts command)
     animatic token [--show|--check]                # store the waypoint token (no echo, 0600) or report its fingerprint
     animatic serve [DECK] [--watch [--no-reload] [-v|-q]] [--port N] [--bind ADDR|tailscale]   # deck server (video Range, request log; the _watch.js reload poll is not logged); --watch builds too, one terminal; file:// is the recommended venue path
     python3 build.py <talkfile> [--out OUTDIR]     # render present + document views (the CLI's plumbing; same output)
@@ -60,14 +61,14 @@ missing browser exit 77 (skipped), they do not fail.
     python3 tools/agent-export.py <talkfile> <out.md> --core <core.md> --page-url URL --home-url URL   # plain-text file: the hands-on parts, for a coding agent beside the home page
     python3 tools/agent-export.py <talkfile> <out.md> --parts-only [--include-room]   # only the hands-on parts, for an agent with its own brief beside the presented talk
     python3 tools/web-export.py --home <talkfile> <out-dir> --agent-url URL --coding-agent-url URL    # home page: do screens in place, Copy buttons, setup card
-    python3 tools/contact-sheet.py <talkfile> <sheet.png> [--theme T] [--only 5-9]   # every slide as one thumbnail sheet, for styling review (examples/specimens/)
+    python3 tools/contact-sheet.py <talkfile> <sheet.png> [--theme T] [--only 5-9] [--jobs N]   # every slide as one thumbnail sheet, for styling review (examples/specimens/)
     python3 tools/timing-report.py <talkfile> [--dur 2h] [--wpm N] [--screens] [--json]   # how long it runs, by movement, timer and screen
     python3 tools/shorten-includes.py [PATH ...] [--write]   # rewrite `../_sections/x.section.md` includes to the bare section name (proves each rewrite; no PATH = corpus roots)
     python3 build.py --corpus                      # every deck under corpus.yaml roots
     python3 check.py <talkfile> [--strict] [--cues out/cues.json]
     python3 check.py --register                    # the canonical check register (1-58)
     python3 check.py --corpus [ROOT] --strict      # warnings become deck failures
-    python3 tests/run.py                           # golden suite: expect "profiles: 67  passed: 80  failed: 0"
+    python3 tests/run.py                           # golden suite: expect "profiles: 67  passed: 81  failed: 0"
     python3 tests/browser_waypoint.py              # real-browser test for waypoints (exit 77: no chromium)
     python3 tests/browser_quick_select.py          # real-browser test for quick select (exit 77: no chromium)
     python3 tests/browser_clear.py                 # real-browser test for `clear=N` (exit 77: no chromium)

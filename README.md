@@ -76,7 +76,7 @@ Optional tools, used only by the features that need them:
 | Tool | Needed for |
 |---|---|
 | Chromium or Chrome | the handout PDF (`tools/handout-pdf.py`) and the browser tests |
-| ffmpeg / ffprobe | video stills, timing from recordings, web-sized video |
+| ffmpeg / ffprobe | video stills, timing from recordings, web-sized video, `animatic video` |
 
 Without them, builds still work; the affected feature says what is missing.
 
@@ -171,6 +171,7 @@ someone asks a question ([docs/presenter-view.md](docs/presenter-view.md)).
 | `animatic check [DECK ...] [--strict]` | the check suite; `--register` lists every check, `--json` gives findings as JSON |
 | `animatic pack [DECK] [--out DIR] [--inert]` | a sealed, presentable copy: plain build + check + a hashed `BUILD.json`; `--verify` re-checks a copy on any machine, `--inert` leaves the waypoint publisher out |
 | `animatic export [DECK] [--zip] [--max-size 50MB]` | the script to hand on: one markdown file with every include written in; `--zip` adds the media its screens use, `--max-size` leaves big files out |
+| `animatic video [DECK] [--voice NAME] [--only 1-8] [--public]` | the talk as one `.mp4`: the slides timed to a generated voice or your own recordings, with captions and chapters ([docs/video-export.md](docs/video-export.md)) |
 | `animatic token [--show\|--check]` | store the waypoint publishing token (prompt, no echo, mode 0600) or report a fingerprint of the one in use |
 | `animatic decks [--json]` | every deck the content roots hold, with the folder it builds into |
 | `animatic serve [DECK] [--watch]` | serve built decks with video Range support; `--watch` also keeps DECK building, in the same process, so one terminal and one command do both — `--bind tailscale` listens on this box's tailnet address |
@@ -216,6 +217,7 @@ verifies a code change.
 | [docs/reference.md](docs/reference.md) | build, handout PDF, web page, check and corpus-check commands |
 | [docs/features.md](docs/features.md) | includes, quick select, waypoints |
 | [docs/styling.md](docs/styling.md) | layers, tokens, themes, how to add one |
+| [docs/video-export.md](docs/video-export.md) | `animatic video`: the voice, `video.yaml`, timing, the cache |
 | [docs/media-pipeline.md](docs/media-pipeline.md) | media cards, generation log, style cascade |
 | [docs/media-engines.md](docs/media-engines.md) | image and video generation engines |
 | [docs/presenter-view.md](docs/presenter-view.md) | the second window and why it syncs over postMessage |
@@ -248,8 +250,6 @@ basics settle:
 
 - **Voice-over walkthrough**: step through the slides with recorded narration, an
   interactive version of a video essay.
-- **Full video export**: render the whole talk to a video file. `cues.json` already
-  carries each cue's script and estimated duration for it.
 
 ## Licence
 
