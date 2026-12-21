@@ -14,6 +14,8 @@ file renders as:
 - **Present view**: image-forward slides for the live talk, with the script in the speaker notes and a second presenter window (`s`).
 - **Document view**: the spoken words as prose with the visuals embedded. Print it to a PDF handout or publish it as a scrolling web page.
 - **Agent export**: the hands-on parts as a plain-text file a coding agent can follow.
+- **Video**: the talk as one `.mp4`, each slide timed to a generated voice or your own
+  recordings, with captions and chapters (`animatic video`).
 
 The name is the *animatic*, the timed, moving pre-visual of a film.
 
@@ -27,10 +29,10 @@ The name is the *animatic*, the timed, moving pre-visual of a film.
   resolved from cards that record where each came from, its credit and licence, and
   how it was made. Checks flag a missing credit or licence on a deck marked public,
   and a card with no file behind it.
-- **One source, many exports.** Slides, a printable handout, a web page and an agent
-  brief come from the same file, so they cannot drift apart. Reveal.js and Marp are
-  good at the slide; Animatic starts from the script and treats the slide as one view
-  of it.
+- **One source, many exports.** Slides, a printable handout, a web page, an agent
+  brief and a narrated video come from the same file, so they cannot drift apart.
+  Reveal.js and Marp are good at the slide; Animatic starts from the script and treats
+  the slide as one view of it.
 - **Deterministic.** Building twice gives identical bytes, so a diff of the output
   is a diff of your changes.
 
@@ -250,6 +252,12 @@ basics settle:
 
 - **Voice-over walkthrough**: step through the slides with recorded narration, an
   interactive version of a video essay.
+- **Automatic session recording**: the presenter view records the microphone from the
+  first slide to the last, keeps going through breaks, saves as it goes so a crash loses
+  little, and logs slide times. The log would give measured timings (`timing.yaml`),
+  captions, the sync for the walkthrough above, and `animatic video` in your own voice
+  from one take of the whole talk (today it wants a file per screen). Needs a clear
+  on-screen recording sign.
 
 ## Licence
 
