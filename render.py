@@ -6366,6 +6366,8 @@ def media_ref_dict(ref: MediaRef) -> dict:
         d["sound"] = True
     if not ref.web_video:
         d["web_video"] = False
+    if ref.cut:
+        d["cut"] = ref.cut
     if ref.captions:
         d["captions"] = ref.captions_file
     # a stepped-image card names its frames and the image the handout prints

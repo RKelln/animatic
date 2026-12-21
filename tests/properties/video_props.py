@@ -138,6 +138,17 @@ def check(errors: list) -> None:
     vx.plan(a, 6.0, None)
     vx.plan(b, 6.0, a)
     want("a looping clip holds for `hold`", a.seconds, 6.0)
+
+    # a silent play-once clip under words plays out, unless its card says cut: voice
+    words = [vx.Line("Short.", seconds=3.0)]
+    plain = vx.Scene(1, {"movement": 0, "kind": "media"}, dom, list(words), info=info)
+    vx.plan(plain, 6.0, None)
+    want("a play-once clip outlasts the words", plain.seconds, 30.0)
+    cut = vx.Scene(1, {"movement": 0, "kind": "media", "media": {"cut": "voice"}}, dom,
+                   [vx.Line("Short.", seconds=3.0)], info=info)
+    vx.plan(cut, 6.0, None)
+    if not 3.0 < cut.seconds < 10.0:
+        errors.append(f"cut: voice ends the screen with the words: {cut.seconds}")
     want("a continued clip carries on", b.skip, 6.0)
     c = scene(3, 0, dom={"media": {"chain": None, "captions": None}}, info=info)
     vx.plan(c, 6.0, b)

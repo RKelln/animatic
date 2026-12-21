@@ -38,7 +38,7 @@ SIDECARS = ("roles.yaml", "layouts.yaml", "timing.yaml")
 # What a card says about the picture on screen.  The rest of a working card
 # (prompts, takes, notes) is about making it, and stays home.
 CARD_KEYS = ("type", "status", "alt", "credit", "licence", "playback",
-             "sound", "still", "reading-copy", "web-video", "live_group")
+             "sound", "still", "reading-copy", "web-video", "cut", "live_group")
 # Paths that are this machine's, not ones a talk tells people to type (`~/workshop`).
 LOCAL_PATH_RE = re.compile(r"(?:/home/\w|/Users/\w|~/(?:Documents|\.)|file://)[^\s\"'`<>)\]]*")
 # A licence that says the file is not for handing on.

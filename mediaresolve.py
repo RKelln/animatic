@@ -177,6 +177,7 @@ class MediaRef:
     handout: Optional[str] = None      # stepped-image card: slug of the image the document view and handout print
     reading_copy: bool = True          # False (card `reading-copy: false`): slides only; the document view, handout and web export leave the picture out
     web_video: bool = True             # video only: False (card `web-video: false`): the web export keeps the still, never the clip (rights, size)
+    cut: Optional[str] = None          # video only: "voice" (card `cut: voice`): `animatic video` ends the screen with its words, not the clip
     captions: Optional[list] = None    # audio/video: [[start, end, text], ...] from the card's `captions:` file
     captions_file: Optional[str] = None  # the card's `captions:` path, as written
 
@@ -1182,6 +1183,13 @@ class MediaResolver:
             ref.reading_copy = False
         if card and card.get("web-video") is False:
             ref.web_video = False
+        if card and "cut" in card:
+            if card["cut"] == "voice" and ext in VIDEO_EXTS:
+                ref.cut = "voice"
+            else:
+                self.playback_issues.append((slug,
+                    f"card '{slug}' has cut: {card['cut']!r}; only a video takes cut: voice, "
+                    f"and the exported video plays the clip out"))
         if card and card.get("brief"):
             brief = card["brief"]
             if isinstance(brief, str) and brief.strip():

@@ -146,7 +146,7 @@ REGISTER = [
     (26, "no warning text contains 'line 0'",                        WARNING, "enforced: talkparse.py; guard in check.py"),
     (27, "multi-line shot fixture",                                  WARNING, "fixture: tests/fixtures/constructs/multiline-shot.talk.md"),
     (28, "`[^id]` footnote with no sources: registry entry",         WARNING, "implemented"),
-    (29, "card `playback:`/`sound:` value unknown, on a non-video, or unbakeable; `captions:` missing, unreadable or on a card that is not audio or video", WARNING, "implemented: check.py + mediaresolve.py"),
+    (29, "card `playback:`/`sound:`/`cut:` value unknown, on a non-video, or unbakeable; `captions:` missing, unreadable or on a card that is not audio or video", WARNING, "implemented: check.py + mediaresolve.py"),
     (30, "`dim` on a media screen with no on-screen text",              WARNING, "implemented"),
     (31, "`advance`/`playback=`/`sound` shot flag on a screen whose media is not a video", WARNING, "implemented"),
     (32, "`under=`/`blur=`/`anchor=` shot flag that cannot work: backdrop not a still image, `blur=`/`anchor=` with no `under=`, or a framed layout", WARNING, "implemented"),

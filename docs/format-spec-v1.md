@@ -1701,6 +1701,7 @@ steps: [slug, slug, ...]  # image only: frames the present view steps through (M
 handout: last | first | <slug> | <n>   # with steps: the frame the handout prints (default: the card's own image, else the last frame)
 reading-copy: false    # slides only: the document view, handout and web export leave the picture out; the screen's words still print
 web-video: false       # video only: a web export with `web-video: true` keeps this card's still instead of playing it
+cut: voice             # video only: `animatic video` ends its screen with the words, not the clip (docs/video-export.md)
 alt / credit / licence / brief / prompts.{image,video}
 
 # FREE — never read, never validated
@@ -1738,6 +1739,15 @@ original as `loop` and check 29 says why. An unknown value, or `playback:`
 on a card that is not `type: video`, is also a check 29 warning; the build
 is unchanged. The manifest carries `playback` only when it is not `loop`, so
 existing goldens keep their shape.
+
+**`cut:` (additive, 2026-12-20).** Only `animatic video` reads it. A video
+with no sound of its own and spoken words over it keeps its screen up until
+the clip ends, so a long montage under a short paragraph plays out in
+silence. `cut: voice` ends the screen when the words do, and the clip with it.
+It does nothing to a clip with sound (the voice waits for that clip) or to a
+screen with no words. The present view ignores it: there the presenter's key
+ends the screen. Another value, or `cut:` on a card that is not a video, is a
+check 29 warning.
 
 **`sound:` (additive, 2026-09-28).** Slide videos play muted. `sound: true`
 on a video card plays its audio track while the screen is up, and it

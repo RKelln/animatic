@@ -511,7 +511,8 @@ def plan(scene: Scene, hold: float, prev: Optional[Scene]) -> None:
     end = lay_out(scene.lines, lead)
     if scene.lines:
         seconds = end + TAIL
-        if scene.info and not scene.loop:
+        cut = (scene.cue.get("media") or {}).get("cut") == "voice" and not scene.sound
+        if scene.info and not scene.loop and not cut:
             seconds = max(seconds, rest)
     elif scene.info and (scene.sound or not scene.loop):
         seconds = rest if scene.sound else max(rest, hold)

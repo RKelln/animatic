@@ -6,7 +6,9 @@
   to say, with a generated voice (any text-to-speech command) or your own recordings, songs
   and clips with their sound, captions, and a chapter per section. `live` screens are left
   out. `video.yaml` beside the talk holds the voice, quotes to read aloud and respellings
-  ([docs/video-export.md](docs/video-export.md)).
+  ([docs/video-export.md](docs/video-export.md)). `cut: voice` on a video card ends its
+  screen with the words in the video, so a long silent clip under one paragraph is not
+  played out in silence.
 - `clear=3` on a shot fades the slide's text out 3 seconds after it arrives (bare `clear`:
   4), and its `dim` with it: a title, then the video behind it at full brightness.
   Check 58 warns when it does nothing.

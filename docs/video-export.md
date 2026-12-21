@@ -57,8 +57,9 @@ tts: "my-tts {input} {output} --voice {voice} --speed {speed}"
   the words before it. Other stage notes do nothing: a line that depends on one ("hands up
   if you're worried") may need its own words.
 - A slide with no words stays up for its clip if that has sound or plays once, else `hold`.
-- A play-once clip is never cut short by the words. If it has sound, the voice waits for it
-  to end; looping sound plays quietly under the voice.
+- A play-once clip is never cut short by the words, unless its card says `cut: voice`: then a
+  silent clip ends with the words on its screen (a long montage under one paragraph). If it
+  has sound, the voice waits for it to end; looping sound plays quietly under the voice.
 - Reveal steps land on the script's `[next]` marks, else on each spoken list item as it is
   read, else evenly through the screen.
 - `clear`, `dim`, `kb`, `under=`, `layout=` and `continue` look as they do on the slide.
