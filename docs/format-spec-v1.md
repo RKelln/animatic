@@ -138,6 +138,7 @@ content-version: 4        # this talk's own content revision
 slug: l01-opening         # REQUIRED — cue ids derive from its slugified form
 title: "AI Everywhere, All At Once"   # REQUIRED
 theme: lecture            # REQUIRED — visual identity
+style: style/talk.css     # OPTIONAL — the talk's own stylesheet(s), in the `talk` layer
 media: media              # OPTIONAL — the deck's local media dir (default "media")
 timestamp: 2026-09-08T14:30:00-04:00  # ISO 8601, last meaningful change
 logline: "One sentence: the thesis."  # what `animatic search` returns
@@ -160,6 +161,17 @@ logline: "One sentence: the thesis."  # what `animatic search` returns
   room, image-forward) and `workshop` (a daylight room, text-forward). Missing,
   unknown, or pending values fall back to `lecture` with one warning. The full
   token contract lives in `docs/styling.md`.
+
+### Talk stylesheet
+
+`style:` names one stylesheet, or a list, relative to the talkfile. Every view
+inlines it last, in the `talk` cascade layer, so a plain selector restyles
+anything the theme set; scope a rule to the reading copy with
+`body.view-document`. Fonts and pictures it names with a relative `url(...)` are
+published with the build and travel with the web export. Its comments are not
+copied into the page. A missing file is a build warning. Hooks it can target are
+listed in `docs/styling.md`. Styling stays out of the talk's own text: a card's
+`class:` names its classes, never a shot flag.
 
 ### Media directory
 
@@ -1700,6 +1712,18 @@ captions: <path>        # audio and video: an .srt or .vtt the present view show
 steps: [slug, slug, ...]  # image only: frames the present view steps through (Media: Stepped images)
 handout: last | first | <slug> | <n>   # with steps: the frame the handout prints (default: the card's own image, else the last frame)
 reading-copy: false    # slides only: the document view, handout and web export leave the picture out; the screen's words still print
+reading-copy:          # or: words in place of the picture (a song's lyrics); the screen's words still print
+  quote: |             #   line breaks kept, a blank line starts a stanza
+    Welcome, neighbour.
+    Who are you?
+  cite: "Welcome, Neighbour"   # inline markdown, printed with the quote
+  audio: true          #   video with sound or audio card: the web page plays the card's sound (never printed)
+reading-copy:          # or: a video that makes no sense as a still
+  animate: true        #   the page plays it silent, on a loop, like a gif; print keeps the still
+  frames: [162, 243, 300]  # video: these frames (from 0) in a row, in place of the one still; with animate, print only
+reading-copy:
+  hero: true           # print it big: full column width, up to 150 mm tall, never beside the words
+class: covenant        # class names on the slide and the reading-copy figure, for a talk stylesheet
 web-video: false       # video only: a web export with `web-video: true` keeps this card's still instead of playing it
 cut: voice             # video only: `animatic video` ends its screen with the words, not the clip (docs/video-export.md)
 alt / credit / licence / brief / prompts.{image,video}

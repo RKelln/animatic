@@ -74,9 +74,15 @@ style file (`STYLE_WORKSHOP.md` or `STYLE_LECTURE.md`) before touching a sentenc
     python3 tools/web-export.py <talk.md> <out-dir>
 
 `web-export` refuses a page that links outside its folder or shows a local path. Write outputs to a scratch
-folder, not into the talk's directory. Look at the PDF's first, middle and last pages
-(`pdftoppm -r 50 -png`) and one phone-width screenshot of the page (headless Chromium, `--window-size=390,2400`);
-the PDF's text (`pdftotext -layout`) is the quickest way to read what actually prints.
+folder, not into the talk's directory. Then look at both:
+
+    python3 tools/reading-review.py <talk.md> ~/animatic-review/<slug> [--pages 1,12]
+
+It writes numbered sheets of every PDF page, the pages you name at reading size, phone and desktop
+screenshots of the web page, and a report naming mostly empty pages and badly embedded fonts. Read the
+sheets, then the pages the report names. The PDF's text (`pdftotext -layout`) is the quickest way to read
+what actually prints. A screen that prints badly because of a card (a video still that says nothing, a
+song) can print words instead: card `reading-copy: {quote: ...}`; ask the author before adding one.
 
 ## 4. Report
 

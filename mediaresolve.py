@@ -176,6 +176,11 @@ class MediaRef:
     steps: Optional[list] = None       # stepped-image card: the frame slugs, in order (card `steps:`); None = a plain image
     handout: Optional[str] = None      # stepped-image card: slug of the image the document view and handout print
     reading_copy: bool = True          # False (card `reading-copy: false`): slides only; the document view, handout and web export leave the picture out
+    reading_quote: Optional[dict] = None  # card `reading-copy: {quote, cite, audio}`: the reading copy prints these words in place of the picture
+    reading_frames: Optional[list] = None  # video only, card `reading-copy: {frames: [n, ...]}`: the reading copy shows these frames (from 0) in a row for the still
+    reading_hero: bool = False         # card `reading-copy: {hero: true}`: print it big, full width, never beside the words
+    reading_animate: bool = False      # video only, card `reading-copy: {animate: true}`: the web page plays it silent, on a loop, like a gif; print keeps the still
+    css_class: str = ""                # card `class:`: extra class names on the slide and the figure, for a talk stylesheet
     web_video: bool = True             # video only: False (card `web-video: false`): the web export keeps the still, never the clip (rights, size)
     cut: Optional[str] = None          # video only: "voice" (card `cut: voice`): `animatic video` ends the screen with its words, not the clip
     captions: Optional[list] = None    # audio/video: [[start, end, text], ...] from the card's `captions:` file
@@ -390,7 +395,7 @@ class MediaResolver:
 
     @classmethod
     def from_talk(cls, talk) -> "MediaResolver":
-        talk_dir = Path(talk.source).parent if talk.source else Path.cwd()
+        talk_dir = Path(talk.source).resolve().parent if talk.source else Path.cwd()
         return cls(talk_dir=talk_dir, meta=talk.meta)
 
     def __post_init__(self):
@@ -1058,6 +1063,54 @@ class MediaResolver:
                 ref.poster = published_poster
         return ref
 
+    def _reading_copy(self, slug: str, card: dict, ref: MediaRef) -> None:
+        """Card `class:` and `reading-copy:`.  `reading-copy: false` leaves the
+        picture out of the reading copy; a mapping prints words in its place:
+        `quote:` (line breaks kept), `cite:` (inline markdown) and `audio: true`
+        (the web page plays the card's own sound)."""
+        cls = card.get("class")
+        if cls:
+            names = str(cls).split()
+            ok = [n for n in names if re.fullmatch(r"-?[A-Za-z_][\w-]*", n)]
+            if len(ok) != len(names):
+                self.playback_issues.append((slug, f"card '{slug}' has class: {cls!r}; "
+                                             f"only plain class names are used"))
+            ref.css_class = " ".join(ok)
+        rc = card.get("reading-copy")
+        if rc is False:
+            ref.reading_copy = False
+        elif isinstance(rc, dict):
+            extra = sorted(set(rc) - {"quote", "cite", "audio", "animate", "frames", "hero"})
+            ref.reading_hero = rc.get("hero") is True
+            animate = rc.get("animate") is True
+            frames = rc.get("frames")
+            if frames is not None:
+                is_video = Path(ref.file or "").suffix.lower() in VIDEO_EXTS
+                if (is_video and isinstance(frames, list) and frames
+                        and all(isinstance(f, int) and not isinstance(f, bool) and f >= 0 for f in frames)):
+                    ref.reading_frames = list(frames)
+                else:
+                    self.playback_issues.append((slug, f"card '{slug}' has reading-copy: frames: {frames!r}; "
+                        "a video card takes a list of frame numbers, counted from 0"))
+            if extra or not (str(rc.get("quote") or "").strip() or animate or frames is not None
+                             or ref.reading_hero):
+                self.playback_issues.append((slug, f"card '{slug}' has reading-copy: with "
+                    + (f"unknown keys {', '.join(extra)}" if extra else "no quote:, animate:, frames: or hero:")
+                    + "; it takes quote:, cite:, audio: true, animate: true, frames: [n, ...] and hero: true"))
+            if str(rc.get("quote") or "").strip():
+                ref.reading_quote = {"quote": str(rc["quote"]).strip("\n"),
+                                     "cite": str(rc.get("cite") or "").strip(),
+                                     "audio": rc.get("audio") is True and ref.sound}
+            if animate:
+                if Path(ref.file or "").suffix.lower() in VIDEO_EXTS:
+                    ref.reading_animate = True
+                else:
+                    self.playback_issues.append((slug, f"card '{slug}' has reading-copy: "
+                                                 f"animate: true, which only a video can do"))
+        elif rc is not None and rc is not True:
+            self.playback_issues.append((slug, f"card '{slug}' has reading-copy: {rc!r}; "
+                                         f"use false, or a mapping with quote:"))
+
     def publish(self, out_root: Path, slugs: list) -> None:
         """Copy found media for `slugs` into out_root/_media/<slug><ext> and
         record out-root-relative paths. The packaging decision: a deck is a
@@ -1115,6 +1168,14 @@ class MediaResolver:
         key = re.sub(r"[^a-z0-9.]+", "-", str(spec).lower().replace("%", "pct")).strip("-")
         name = f"{ref.slug}@{key}"
         self._doc_derivative(ref.origin, self.out_root / "_media", name, name, want)
+        return self.doc_files.get(name)
+
+    def doc_frame(self, ref: "MediaRef", n: int) -> Optional[str]:
+        """Frame `n` of a video (from 0) as a handout JPEG; None on failure."""
+        if not ref.origin or self.out_root is None:
+            return None
+        name = f"{ref.slug}@frame-{int(n)}"
+        self._doc_derivative(ref.origin, self.out_root / "_media", name, name, ("frame", int(n)))
         return self.doc_files.get(name)
 
     def _doc_derivative(self, src, media_dir: Path, name: str, slug: str,
@@ -1179,8 +1240,8 @@ class MediaResolver:
                 self.playback_issues.append((slug,
                     f"card '{slug}' has still: {card['still']!r}; use start, end, "
                     f"seconds, or n%; the handout uses a quarter in"))
-        if card and card.get("reading-copy") is False:
-            ref.reading_copy = False
+        if card:
+            self._reading_copy(slug, card, ref)
         if card and card.get("web-video") is False:
             ref.web_video = False
         if card and "cut" in card:
@@ -1348,6 +1409,12 @@ def _video_still(src: Path, dst: Path, spec: Optional[tuple] = None) -> bool:
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         return False
     spec = spec or ("frac", 0.25)
+    if spec[0] == "frame":
+        # an exact frame, counted from 0 (what an editor's frame counter shows)
+        why = _ffmpeg(["-i", str(src), "-vf",
+                       f"select=eq(n\\,{int(spec[1])}),scale='min({DOC_MAX_WIDTH},iw)':-2",
+                       "-frames:v", "1", "-fps_mode", "passthrough", "-q:v", "6", str(dst)], timeout=120)
+        return why is None and dst.exists()
     seek = []
     if spec[0] == "end":
         seek = ["-sseof", "-0.2"]

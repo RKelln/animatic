@@ -15,6 +15,7 @@ Layers (spec: Verification):
   - corpus_props                    the corpus harness (check 21) over a
     synthetic /tmp tree — real content roots are never committed
   - audio_props                     audio cards and `captions:` over a /tmp deck
+  - readingcopy_props               cover, quote cards, talk stylesheet, web audio (a fixture copy)
   - playback_props                  card `playback:` (check 29) over a /tmp
     deck built from generated clips
   - ingest_props                    ingest.py name matching over a /tmp deck
@@ -57,7 +58,7 @@ sys.path.insert(0, str(TESTS))
 os.environ["ANIMATIC_WAYPOINT_TOKEN_FILE"] = os.devnull
 
 import build as build_mod  # noqa: E402
-from properties import (audio_props, check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
+from properties import (audio_props, readingcopy_props, check_props, cli_props, code_props, corpus_props, cue_props, docs_props, export_props, html_props,  # noqa: E402
                         ingest_props, include_props, kinds_props, link_props, timer_props, manifest_props, nav_props, playback_props,
                         quick_props, shared_media_props, timing_props, watch_props,
                         video_props, waypoint_props)
@@ -270,6 +271,18 @@ def main(argv=None) -> int:
     else:
         passed.append("audio")
         print("ok    audio")
+
+    # the reading copy's design: cover, quote cards, talk stylesheet, web audio
+    reading_errors: list = []
+    readingcopy_props.check(reading_errors)
+    if reading_errors:
+        failed.append("reading")
+        print("FAIL  reading")
+        for e in reading_errors[:12]:
+            print(f"      {e}")
+    else:
+        passed.append("reading")
+        print("ok    reading")
 
     # includes: a throwaway deck of talk + section files
     include_errors: list = []

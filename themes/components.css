@@ -1677,11 +1677,18 @@
      DOCUMENT VIEW — the VO as prose; shots become figures
      =================================================================== */
 
-  body.view-document { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+  body.view-document { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; font-size: 1.0625rem; }
 
-  header.doc-head { border-bottom: 1px solid var(--doc-line); padding-bottom: 1rem; margin-bottom: 1.5rem; }
-  header.doc-head h1 { font-size: 2.1rem; margin: 0 0 0.5rem; }
-  .doc-head .meta { color: var(--doc-muted); font-size: 0.9rem; margin: 0; }
+  /* the title block: the cover picture (the talk's first picture), title,
+     logline, then venue, date and length */
+  header.doc-head { border-bottom: 1px solid var(--doc-line); padding-bottom: 1.4rem; margin-bottom: 2rem; }
+  .doc-head .logline { font-size: 1.25rem; line-height: 1.4; font-style: italic; margin: 0 0 0.8rem;
+    color: color-mix(in srgb, var(--doc-ink) 85%, var(--doc-muted)); }
+  figure.doc-cover { margin: 0 0 1.8rem; }
+  figure.doc-cover img { display: block; width: 100%; height: auto; border-radius: 4px; }
+  header.doc-head h1 { font-size: 2.6rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.5rem; }
+  .doc-head .meta { color: var(--doc-muted); font-family: var(--font-ui); font-size: 0.9rem; margin: 0; }
+  .doc-head .meta span { white-space: nowrap; }
 
   /* ---- reading the page: one anchor per screen, a contents list built from
      the talk's own headings, and the screen's sources under it.  No script:
@@ -1705,6 +1712,8 @@
     text-transform: uppercase; color: var(--doc-muted);
   }
   .doc-toc-mobile[open] > summary { margin-bottom: 0.6rem; }
+  /* the fold line is the list's title: the list does not repeat it */
+  .doc-toc-mobile .toc-title { display: none; }
   .doc-toc-mobile .toc-cols { columns: 1; }
   .doc-toc .toc-title {
     margin: 0 0 0.55rem;
@@ -1718,7 +1727,9 @@
     font-size: 0.93rem; font-weight: 600; color: var(--doc-ink);
     text-decoration: none;
   }
-  .doc-toc .toc-list { list-style: none; margin: 0; padding: 0; }
+  /* body-qualified: the reading copy's own `ol` margins (1em) must not reach the
+     contents, or a part's entries float as far from its title as from the next part */
+  body.view-document .doc-toc .toc-list { list-style: none; margin: 0.15rem 0 0; padding: 0 0 0 0.9rem; }
   .doc-toc li { margin: 0.08em 0; line-height: 1.28; break-inside: avoid; }
   .doc-toc a { color: var(--doc-muted); text-decoration: none; font-size: 0.85rem; }
   .doc-toc a:hover, .doc-toc a:focus-visible { color: var(--doc-accent); text-decoration: underline; }
@@ -1745,7 +1756,7 @@
     }
     .doc-toc-rail .toc-cols { columns: 1; }
     .doc-toc-rail .toc-title { margin-bottom: 0.7rem; }
-    .doc-toc-rail .toc-group { margin-bottom: 1rem; }
+    .doc-toc-rail .toc-group { margin-bottom: 1.25rem; }
     .doc-toc-rail .toc-part { font-size: 0.88rem; }
     .doc-toc-rail a { font-size: 0.82rem; }
     .doc-toc-rail .toc-h3 a { font-size: 0.82rem; }
@@ -1764,10 +1775,20 @@
   .vo { margin: 1.1em 0; overflow-wrap: anywhere; }   /* a long URL breaks rather than running off a phone */
 
   h2.movement {
-    font-size: 1.35rem; margin: 2.6rem 0 0; padding-top: 1.2rem;
+    font-size: 1.9rem; font-weight: 600; margin: 3.4rem 0 0.2rem; padding-top: 1.4rem;
     border-top: 2px solid var(--doc-line);
   }
-  h3.screen-heading, h2.screen-heading { font-size: 1.15rem; margin: 1.8em 0 0.4em; }
+  h3.screen-heading, h2.screen-heading { font-size: 1.3rem; font-weight: 600; margin: 1.9em 0 0.45em; }
+  /* two headings on one screen read as one title in two lines */
+  .screen-heading + .screen-heading { margin-top: -0.2em; }
+  /* card `reading-copy: {animate: true}`: the loop on screen, the still on paper */
+  figure.animated img.media-image, figure.frames img.media-image { display: none; }
+  /* card `reading-copy: {frames: [...]}`: a strip of moments for the one still */
+  .reading-frames { display: flex; gap: 0.6rem; justify-content: center; }
+  .reading-frames img.reading-frame { flex: 1 1 0; min-width: 0; max-width: 100%; height: auto; border-radius: 3px; }
+  figure.animated .reading-frames { display: none; }
+  figure.animated video.reading-animate { display: block; width: auto; max-width: 100%; max-height: 75vh;
+    height: auto; margin: 0 auto; border-radius: 4px; }
   /* a `####` on-screen heading reads as a run-in title: bolder and larger than the prose */
   body.view-document h4.screen-heading {
     font-size: 1.1rem; font-weight: 700; margin: 1.6em 0 0.35em;
@@ -1784,6 +1805,21 @@
   .animatic-slide .timer-private { display: none; }
   .timer-note-inline { font-style: italic; color: var(--doc-muted); }
   .timer-note { margin: 0.5em 0; color: var(--doc-muted); font-size: 0.85rem; font-style: italic; }
+  /* card `reading-copy: {quote: ...}`: words in place of the picture */
+  figure.shot-quote { text-align: left; max-width: 34rem; margin: 2.2em auto; }
+  body.view-document figure.shot-quote blockquote.reading-quote {
+    margin: 0; padding: 0.1em 0 0.1em 1.2em; font-size: 1.15rem; line-height: 1.55;
+    color: var(--doc-ink);
+  }
+  .reading-quote p { margin: 0 0 0.9em; }
+  /* one line of a verse each; a line too long for the column wraps indented */
+  .reading-quote .line { display: block; padding-left: 1.2em; text-indent: -1.2em; }
+  .reading-quote p:last-of-type { margin-bottom: 0; }
+  .reading-cite {
+    display: block; margin-top: 0.8em; font-style: normal;
+    font-family: var(--font-ui); font-size: 0.85rem; color: var(--doc-muted);
+  }
+  audio.reading-audio { display: block; width: 100%; margin-top: 0.9em; }
   figure.shot figcaption, .screen-caption {
     color: var(--doc-muted); font-size: 0.85rem; margin-top: 0.5rem;
   }
@@ -1924,7 +1960,9 @@
     .doc-toc-rail { display: none; }
     .doc-toc-mobile { display: none; }
     .doc-toc-inline { display: block; }
-    h2.movement { page-break-before: always; }
+    /* a part opens with space and a rule, not a new page: a forced break left
+       the last lines of most parts alone on a page */
+    h2.movement { break-before: auto; margin-top: 12mm; }
     figure.shot, .stat-callout, .paraphrase-block, blockquote, .doc-credits, pre.code-block { page-break-inside: avoid; }
     ol.doc-sources li { page-break-inside: avoid; }
     /* a figure and its paragraph share a page: smaller type, pictures capped
@@ -1932,7 +1970,36 @@
     html { font-size: 11pt; }
     body.view-document { line-height: 1.5; background: #fff; }
     figure.shot { margin: 1em 0; }
-    figure.shot img { max-height: 68mm; width: auto; }
+    figure.shot img { max-height: 95mm; width: auto; }
+    audio.reading-audio { display: none; }
+    figure.animated:not(.frames) img.media-image { display: block; }
+    figure.animated .reading-frames { display: flex; }
+    figure.animated video.reading-animate { display: none; }
+    .reading-frames img.reading-frame { max-height: 80mm; object-fit: contain; }
+    /* the cover page: picture, title, logline, meta; the contents start a page */
+    header.doc-head { border-bottom: 0; padding-top: 6mm; margin-bottom: 8mm; }
+    figure.doc-cover img { max-height: 100mm; object-fit: cover; }
+    header.doc-head h1 { font-size: 28pt; }
+    /* paper has no page numbers to point at: the contents list names the
+       parts only, and shares the cover page */
+    .doc-toc-inline { break-after: page; }
+    .doc-toc-inline:has(.toc-part) .toc-list { display: none; }
+    .doc-toc-inline .toc-group { margin-bottom: 0.35rem; }
+    /* a quote stands alone: it need not stay with what follows */
+    figure.shot-quote { break-after: auto; }
+    /* a long song may turn the page between stanzas, never inside one */
+    figure.shot-quote, figure.shot-quote blockquote { break-inside: auto; page-break-inside: auto; }
+    .reading-quote p { break-inside: avoid; }
+    /* a long screen's picture sits beside its words (render.py BESIDE_PROSE) */
+    .screen { display: flow-root; }
+    figure.shot.beside { float: right; width: 47%; margin: 0.25em 0 0.8em 6mm; }
+    /* the picture's top lines up with the title (or first line) beside it: the
+       space above moves from the title onto the screen */
+    figure.shot.beside + * { margin-top: 0; }
+    .screen:has(> figure.shot.beside) { margin-top: 1.6em; }
+    figure.shot.beside img { width: 100%; max-height: none; }
+    /* card `reading-copy: {hero: true}`: a picture that should be big on paper */
+    figure.shot.hero img { width: 100%; max-height: 150mm; object-fit: contain; }
     .vo { margin: 0.8em 0; }
     /* a live-only screen with no poster has nothing to print */
     figure.shot:has(.media-note) { display: none; }

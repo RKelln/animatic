@@ -37,6 +37,7 @@ import talkparse  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA_PREFIX = "../_media/doc/"
+STYLE_PREFIX = "../_media/style/"   # fonts and pictures the stylesheets name
 
 SETUP_LINE = ("Copy this into your coding agent to start. Further down, every grey box with a "
               "Copy button is something to paste into your agent when you reach it.")
@@ -206,6 +207,8 @@ def web_videos(html: str, work: Path) -> tuple[str, dict]:
 
     def swap(m: re.Match) -> str:
         slug, fig = html_unescape(m.group(1)), m.group(0)
+        if "reading-animate" in fig:
+            return fig          # already plays on its own (card `reading-copy: {animate: true}`)
         info = media.get(slug) or {}
         f = info.get("file") or ""
         if info.get("live") or info.get("web_video") is False or Path(f).suffix.lower() not in webvideo.VIDEO_EXTS:
@@ -223,7 +226,46 @@ def web_videos(html: str, work: Path) -> tuple[str, dict]:
                  f'controls loop playsinline preload="none"{muted} aria-label="{img.group(2)}"></video>')
         return fig.replace(img.group(0), video, 1)
 
-    html = re.sub(r'<figure class="shot" data-slug="([^"]+)">.*?</figure>', swap, html, flags=re.S)
+    html = re.sub(r'<figure class="shot[^"]*" data-slug="([^"]+)"[^>]*>.*?</figure>', swap, html, flags=re.S)
+    return html, files
+
+
+def reading_media(html: str, work: Path) -> tuple[str, dict]:
+    """Card `reading-copy:` media. An `audio: true` player points at the card's own
+    file in the build: the page gets its sound alone, as a small .m4a (the
+    audio track copied, or re-encoded when it cannot be).  Returns the page and
+    {name: file made under the build}."""
+    files = {}
+    def swap(m: re.Match) -> str:
+        src = work / html_unescape(m.group(1))[len("../"):]
+        name = re.sub(r"[^A-Za-z0-9._-]+", "-", src.stem) + ".m4a"
+        dst = work / "_web_audio" / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if not dst.exists():
+            for codec in (["-c:a", "copy"], ["-c:a", "aac", "-b:a", "160k"]):
+                r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vn", *codec, str(dst)])
+                if r.returncode == 0:
+                    break
+            else:
+                print(f"warn      : {src.name}: no audio made; the player is left out", file=sys.stderr)
+                return ""
+        files[name] = dst
+        return m.group(0).replace(m.group(1), f"media/{name}")
+    html = re.sub(r'<audio class="reading-audio"[^>]*? src="(\.\./[^"]+)"[^>]*></audio>', swap, html)
+
+    # `reading-copy: {animate: true}`: the loop ships as a small muted web copy
+    import webvideo
+
+    def loop(m: re.Match) -> str:
+        src = work / html_unescape(m.group(1))[len("../"):]
+        got = webvideo.web_copy(src, False)
+        if not got:
+            print(f"warn      : {src.name}: no web copy; the page keeps the still", file=sys.stderr)
+            return ""
+        name = re.sub(r"[^A-Za-z0-9._-]+", "-", src.stem) + ".loop.mp4"
+        files[name] = got
+        return m.group(0).replace(m.group(1), f"media/{name}")
+    html = re.sub(r'<video class="figure-media media-video reading-animate" src="(\.\./[^"]+)"[^>]*></video>', loop, html)
     return html, files
 
 
@@ -266,11 +308,16 @@ def main() -> int:
 
     used = sorted(set(re.findall(re.escape(MEDIA_PREFIX) + r"([^\"')\s]+)", html)))
     html = html.replace(MEDIA_PREFIX, "media/")
+    styled = sorted(set(re.findall(re.escape(STYLE_PREFIX) + r"([^\"')\s]+)", html)))
+    html = html.replace(STYLE_PREFIX, "media/style/")
 
     meta = talkparse.build_talk(talk).meta
     videos = {}
+    html, audio = reading_media(html, work)
+    videos.update(audio)
     if str(meta.get("web-video", "")).strip().lower() in ("true", "yes", "on", "1"):
-        html, videos = web_videos(html, work)
+        html, wv = web_videos(html, work)
+        videos.update(wv)
     title = escape(str(meta.get("title", "")), quote=True)
     desc = escape(str(meta.get("logline", "")), quote=True)
     head = ""
@@ -323,11 +370,15 @@ def main() -> int:
     (out / "index.html").write_text(html, encoding="utf-8")
     for name in used:
         shutil.copy2(work / "_media" / "doc" / name, out / "media" / name)
+    for name in styled:
+        (out / "media" / "style" / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(work / "_media" / "style" / name, out / "media" / "style" / name)
     for name, src in videos.items():
         shutil.copy2(src, out / "media" / name)
         (out / "media" / name).chmod(0o644)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
-    print(f"web       : {out} ({len(used)} images, {len(videos)} videos, {size / 1e6:.1f} MB)")
+    print(f"web       : {out} ({len(used)} images, {len(videos) - len(audio)} videos, "
+          f"{len(audio)} sounds and loops, {size / 1e6:.1f} MB)")
     return 0
 
 

@@ -228,7 +228,7 @@ def _parse(path: Path) -> "talkparse.Talk":
 def _resolver(path: Path, talk) -> MediaResolver:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return MediaResolver(talk_dir=path.parent, meta=talk.meta)
+        return MediaResolver(talk_dir=Path(path).resolve().parent, meta=talk.meta)
 
 
 def _names(shots: list) -> list:

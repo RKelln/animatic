@@ -3,6 +3,19 @@
    theme's tokens (layer theme), never hardcoded here. Views are scoped
    by body class (.view-present / .view-document) set by the builder. */
 
+/* Reading-copy fonts (themes/fonts/README.md).  The builder points each fonts/ link
+   to the copy it publishes beside the build's media. */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/source-serif-4-400.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("fonts/source-serif-4-600.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("fonts/source-serif-4-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/source-sans-3-400.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("fonts/source-sans-3-600.woff2") format("woff2"); }
+
 @layer base {
   :root {
     /* Required token set — themes must define every one (see docs/styling.md). */
@@ -47,7 +60,14 @@
   }
 
   /* ---- document view ------------------------------------------------ */
+  /* The reading copy has its own type: slides keep the theme's fonts, the page
+     and the PDF read in Source Serif and label in Source Sans.  A theme or a
+     talk stylesheet can set these on body.view-document again. */
   body.view-document {
+    --font-display: "Source Serif 4", Georgia, serif;
+    --font-body: "Source Serif 4", Georgia, serif;
+    --font-ui: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-body);
     background: var(--doc-bg);
     color: var(--doc-ink);
     line-height: 1.65;

@@ -157,8 +157,31 @@ What the handout does (all from the one talkfile):
   card field `still:` or the shot flag `still=` (`start`, `end`, seconds like
   `3` or `3.5s`, or `50%`); the shot beats the card. Images print as small
   downscaled JPEGs (`_media/doc/`, 1100 px wide), so the PDF stays near 8 MB.
-- A figure with the same slug as the figure just before it (including a
-  `continue` shot) prints once; that screen's text still prints.
+- The first printed screen's picture is the cover: it leads the title block
+  (title, logline, venue, date, length), and in print that block, with the
+  contents, is the first page. On paper the contents list names the parts only
+  (there are no page numbers to point at); a talk with no parts lists every heading.
+- A picture shown again within one part (a `continue` shot, a card named twice)
+  prints once; a later part may show it again. That screen's text still prints.
+- In print, a screen with a sentence or two of spoken prose (120 characters or
+  more) sets its picture beside the words at half the column
+  (`figure.shot.beside`); a picture with no words under it stays full width.
+  A card with `reading-copy: {hero: true}` always prints full width and tall
+  (up to 150 mm), for the few pictures that should be big.
+  The web page always puts it above.
+- In print a part opens with space and a rule, not a new page, and a long quote
+  card (a song) may turn the page between stanzas, never inside one.
+- A card with `reading-copy: {quote: ...}` prints its words in place of the
+  picture; with `audio: true` the web page plays the card's sound under them.
+- A video card with `reading-copy: {animate: true}` plays on the page silent, on
+  a loop, like a gif (a small muted web copy); the PDF prints its still.
+  `frames: [162, 243, 300]` prints those exact frames (counted from 0, as an
+  editor's frame counter shows them) in a row instead of the one still: the
+  idea of a clip on paper. With `animate`, the page loops and the paper shows
+  the frames; without it, both show the frames.
+- Sources entries take inline markdown: `[title](url)` in `cites:` is a link on
+  the page and the title on paper.
+- Two headings in a row on one screen read as one title in two lines.
 - A screen whose shot carries the bare flag `live` (`<!-- shot: demo-screen live -->`)
   is for the room only: the present and presenter views show it, the handout
   leaves it out (nav.json says `reason: "live-only"`), and cues.json marks the
@@ -172,10 +195,10 @@ What the handout does (all from the one talkfile):
   this" notes, so with `cites:` declared an id that has none is left out, with
   a build warning.
 - Figure width: frontmatter `handout-figures:` or `--figures`; `capped` (the
-  default, at most 68 mm tall), `full` (the text column), or a share like `80%`.
+  default, at most 95 mm tall), `full` (the text column), or a share like `80%`.
 - Pool art (a random pick from a folder) can stay out of the handout: frontmatter `handout-pools: off`, or `--no-handout-pools` on build.py / `--no-pools` on handout-pdf.py. Slides keep it.
 - A card with no picture yet prints a grey box naming the slug; leave it out of a copy for review with frontmatter `handout-placeholders: off`, or `--no-handout-placeholders` (`--no-placeholders` on handout-pdf.py). The text still prints.
-- A slide never splits across pages, and the contents list may run on from the title's page.
+- A short screen never splits across pages; a quote need not stay with what follows it.
 - Print footer: the deck title on the left and "Page n of N" on the right; frontmatter `handout-footer: <text>` changes the left text, `off` removes both.
 - Print is white, 11 pt. The web page keeps the theme's paper colour.
 

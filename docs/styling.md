@@ -5,14 +5,15 @@ is the machine source. Two themes ship: `lecture` (default) and `workshop`.
 
 ## The layer contract
 
-Every view inlines the same four stylesheet layers, in order:
+Every view inlines the same five stylesheet layers, in order:
 
 | Layer | File | Job |
 |---|---|---|
 | reset | themes/reset.css | Box model, UA margins, media defaults. No look. |
 | base | themes/base.css | Element defaults, font stacks, view scopes (`body.view-present` / `body.view-document`). Everything reads tokens. |
 | components | themes/components.css | The animatic kit: role styles and both view surfaces. Also token-only, theme-agnostic. |
-| theme | themes/theme-<slug>.css | Tokens + character. Last layer: restyles any component with plain rules, no specificity war, no `!important`. |
+| theme | themes/theme-<slug>.css | Tokens + character: restyles any component with plain rules, no specificity war, no `!important`. |
+| talk | the talk's `style:` files | One talk's own look, last: restyles anything above with plain rules. Empty unless the frontmatter names a file. |
 
 Why layers: order-of-source no longer beats intent, and a theme is a
 swap, not a patch. Switch the theme file and the whole deck re-skins.
@@ -20,6 +21,43 @@ swap, not a patch. Switch the theme file and the whole deck re-skins.
 The builder selects the theme from frontmatter (`theme: lecture`). Unknown
 or `TBD` themes fall back to `lecture` with one build warning. See
 render.py `resolve_theme()`.
+
+## A talk's own stylesheet
+
+For the screens that need special care. The frontmatter names it
+(`style: style/talk.css`, relative to talk.md; a list for several); the builder
+wraps it in `@layer talk`, so write plain CSS. It reaches every view, so scope
+reading-copy rules with `body.view-document` and print rules with `@media print`.
+A relative `url(...)` (a font, a texture) is published under `_media/style/talk/`
+and goes with the web export. Comments are stripped: write notes there freely.
+
+Hooks to target, all made by the builder, none written in the talk:
+
+| Hook | Where |
+|---|---|
+| `class:` on a card | added to the slide (`section.animatic-slide`) and the reading-copy figure |
+| `data-shot="<slug>"` | the slide |
+| `figure.shot[data-slug="<slug>"][data-type="image|video|..."]` | the reading-copy figure |
+| `figure.shot-quote`, `blockquote.reading-quote`, `.line`, `cite.reading-cite`, `audio.reading-audio` | a card printed as its words (`reading-copy: {quote: ...}`) |
+| `figure.shot.beside` | print: a picture set beside a screen's words |
+| `figure.shot.hero` | print: a picture the card wants big (`reading-copy: {hero: true}`) |
+| `figure.animated`, `video.reading-animate` | a video that loops on the page (`reading-copy: {animate: true}`) |
+| `figure.frames`, `.reading-frames`, `img.reading-frame` | a video printed as a row of frames (`reading-copy: {frames: [...]}`) |
+| `header.doc-head`, `figure.doc-cover`, `.logline`, `.meta` | the title block |
+| `h2.movement`, `section.movement[data-movement="N"]` | a part |
+
+Example: L02 (`decks/L02-closing-talk/style/covenant.css` in the residency repo)
+prints its song cards in Covenant's type, with its own font files beside the
+stylesheet.
+
+## Reading-copy type
+
+The document view (web page and handout) reads in Source Serif 4 and labels in
+Source Sans 3, bundled in `themes/fonts/` (OFL) and published with each build;
+slides keep the theme's fonts. `base.css` sets `--font-display`, `--font-body`
+and `--font-ui` on `body.view-document`; a theme or a talk can set them there
+again. Fixed weights only (400, 600, italic 400): Chromium prints a variable font
+as Type 3, which some PDF viewers draw soft.
 
 ## Required tokens
 

@@ -863,7 +863,7 @@ def check_19_timing(talk, resolver, report: Report) -> None:
     ignore the check.  No `dur`, or a `dur` this cannot read, means there is
     nothing to compare — a talkfile stays valid with no `dur` at all.
     """
-    deck_dir = Path(talk.source).parent if talk.source else Path.cwd()
+    deck_dir = Path(talk.source).resolve().parent if talk.source else Path.cwd()
     tt = timing.load(deck_dir)
     for problem in tt.problems:
         report.add(19, REPORT, problem)
@@ -1431,7 +1431,7 @@ def check_file(path, *, strict=False, extra_files=(), cues_path=None) -> Report:
         return report
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")     # mediaresolve warns check 10 via
-        resolver = MediaResolver(talk_dir=p.parent, meta=talk.meta)
+        resolver = MediaResolver(talk_dir=p.resolve().parent, meta=talk.meta)
         # the warnings module; the suite surfaces declared_missing itself.
         expand_pools(talk, resolver)
         shelf_errors = shelf_media_errors(talk, resolver)

@@ -33,7 +33,8 @@ CUE_INDEX_RE = re.compile(
     re.DOTALL)
 # the presenter's stand-in for a preview it must never take (a live screen)
 NO_PREVIEW_LABEL = "live window capture, no preview"
-FIGURE_RE = re.compile(r'<figure class="shot" data-slug="([^"]+)"')
+FIGURE_RE = re.compile(r'<figure class="shot[^"]*" data-slug="([^"]+)"')
+COVER_RE = re.compile(r'<figure class="doc-cover" data-slug="([^"]+)"')
 IMG_SRC_RE = re.compile(r'<img[^>]* src="([^"]+)"')
 VIDEO_RE = re.compile(r"<video\b")
 H1_RE = re.compile(r"<h1>(.*?)</h1>")
@@ -480,7 +481,7 @@ def check(fx, errors: list) -> None:
         m = cue.get("media") or {}
         if m.get("steps"):
             for st in m["steps"]:
-                if re.search(rf'<figure class="shot" data-slug="{re.escape(st)}"', doc_text):
+                if re.search(rf'<figure class="shot[^"]*" data-slug="{re.escape(st)}"', doc_text):
                     err(errors, f"cue {cue['id']}: document prints step frame {st!r} as its own figure")
 
     deck = cues["deck"]
@@ -506,17 +507,29 @@ def check(fx, errors: list) -> None:
 
     # figures per media screen (black beats are skipped in the document)
     doc_figures = FIGURE_RE.findall(doc_text)
-    want_fig_slugs = [
-        c["media"]["slug"]
-        for c in cues["cues"]
-        if c.get("media") and c["kind"] != "black" and not c.get("live_only")
+    printed = [c for c in cues["cues"] if c["kind"] != "black" and not c.get("live_only")]
+    # the first printed screen's picture is the cover, in the title block
+    want_fig_slugs, seen, part = [], set(), None
+    cover = COVER_RE.search(doc_text)
+    if cover:
+        first = printed[0] if printed else {}
+        slug = html_mod.unescape(cover.group(1))
+        if not (first.get("media") and first["media"]["slug"] == slug):
+            err(errors, f"document cover {cover.group(1)!r} is not the first printed screen's picture")
+        # the cover counts as shown in its part: a repeat there prints nothing
+        part, seen = first.get("movement"), {slug}
+        printed = printed[1:]
+    for c in printed:
+        if c["movement"] != part:
+            part, seen = c["movement"], set()   # a later part may show a picture again
+        m = c.get("media")
         # a live capture with no poster prints nothing (no figure, words only)
-        and not (c["media"].get("live") and not c["media"].get("poster"))
-    ]
-    # a figure naming the slug of the figure just before it (a `continue`
-    # shot, or the same slug again) is printed once, at its first appearance
-    want_fig_slugs = [slug for i, slug in enumerate(want_fig_slugs)
-                      if i == 0 or slug != want_fig_slugs[i - 1]]
+        if not m or (m.get("live") and not m.get("poster")):
+            continue
+        # the same picture again within one part prints once, at its first appearance
+        if m["slug"] not in seen:
+            want_fig_slugs.append(m["slug"])
+        seen.add(m["slug"])
     if doc_figures != want_fig_slugs:
         err(errors, f"document figure data-slugs {doc_figures} != cues media "
                     f"slugs {want_fig_slugs}")

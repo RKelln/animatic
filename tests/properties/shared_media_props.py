@@ -91,7 +91,29 @@ def check(errors: list) -> None:
         err(errors, f"shared: the run stopped early: {exc!r}")
 
 
+def _relative_talkfile(errors: list) -> None:
+    """A relative talkfile path from inside the deck dir finds the shared `_media/`."""
+    import os
+    tmp = Path(tempfile.mkdtemp(prefix="animatic-rel-")).resolve()
+    old = os.getcwd()
+    try:
+        deck = tmp / "decks" / "deck"
+        _png(tmp / "decks" / "_media" / "relpic.png", (7, 7, 7))
+        _write(deck / "talk.md", "---\ntitle: T\n---\n\n# Hi\n")
+        os.chdir(deck)
+        t = talkparse.build_talk(Path("talk.md"))
+        r = mediaresolve.MediaResolver.from_talk(t)
+        if not r.talk_dir.is_absolute() or r.talk_dir != deck:
+            err(errors, f"shared: relative talkfile gave talk_dir {r.talk_dir}, not {deck}")
+        if not (r.talk_dir.parent / "_media" / "relpic.png").is_file():
+            err(errors, "shared: relative talkfile does not reach the shared _media/")
+    finally:
+        os.chdir(old)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _check(errors: list) -> None:
+    _relative_talkfile(errors)
     tmp = Path(tempfile.mkdtemp(prefix="animatic-shared-"))
     try:
         decks = tmp / "decks"

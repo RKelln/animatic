@@ -1,0 +1,58 @@
+{
+  "schema": "animatic.media.v1",
+  "deck_slug": "reading-copy-style",
+  "referenced": [
+    {
+      "slug": "cover-still",
+      "first_cue": "reading-copy-style-001",
+      "media": {
+        "slug": "cover-still",
+        "type": "image",
+        "status": "approved",
+        "found": true,
+        "file": "_media/cover-still.png",
+        "source": "cards",
+        "alt": "the cover picture",
+        "credit": "",
+        "licence": "",
+        "note": "",
+        "reason": ""
+      }
+    },
+    {
+      "slug": "song",
+      "first_cue": "reading-copy-style-002",
+      "media": {
+        "slug": "song",
+        "type": "image",
+        "status": "approved",
+        "found": true,
+        "file": "_media/song.png",
+        "source": "cards",
+        "alt": "a song",
+        "credit": "",
+        "licence": "",
+        "note": "",
+        "reason": ""
+      }
+    },
+    {
+      "slug": "plain-still",
+      "first_cue": "reading-copy-style-003",
+      "media": {
+        "slug": "plain-still",
+        "type": "image",
+        "status": "approved",
+        "found": true,
+        "file": "_media/plain-still.png",
+        "source": "cards",
+        "alt": "a plain picture",
+        "credit": "",
+        "licence": "",
+        "note": "",
+        "reason": ""
+      }
+    }
+  ],
+  "unreferenced_cards": []
+}

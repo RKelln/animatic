@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Fixed: running check or build with a relative talkfile path from inside the deck folder (`check.py talk.md`) no longer fails to find shared media in `_media/`; the talkfile path is resolved before the deck folder is derived.
+- Reading copy (web page and handout) redesigned. It reads in bundled Source Serif 4
+  and Source Sans 3 (slides keep their fonts), with a title block led by the talk's
+  first picture and its `logline:`, stronger part and screen headings, and larger
+  figures. The PDF opens on a cover page with the parts listed; a screen with words sets
+  its picture beside them, parts no longer force a new page, and a long quote may break
+  between stanzas (L02: 68 pages to 40, no near-empty pages). A picture repeated within one part prints once (was: only
+  back to back).
+- `style:` in the frontmatter: a talk's own stylesheet, in a new `talk` cascade layer
+  after the theme. Fonts and pictures it names are published with the build and the
+  web export. Hooks: card `class:`, `data-shot` on slides, `data-slug`/`data-type`
+  on figures (docs/styling.md).
+- `reading-copy:` on a card takes `{quote, cite, audio}`: the reading copy prints those
+  words in place of the picture (a song's lyrics), and with `audio: true` the web page
+  plays the card's sound as a small `.m4a`.
+- `reading-copy: {animate: true}` on a video card: the page plays it silent, on a loop, like a
+  gif; the PDF keeps the still. `frames: [n, ...]` prints those exact frames (from 0) in a row
+  in place of the one still. `hero: true` prints a picture full width and tall, never beside
+  the words.
+- Contents list: a part's entries sit close under its title, indented, with more space before
+  the next part (the page's own list margins had been leaking in). On a phone the folded
+  "Contents" line is the list's only title. Sources entries take inline markdown, so a `cites:` entry
+  can link its title. Two headings in a row on one screen sit together as one title.
+- `tools/reading-review.py <talk> <out-dir>`: builds the handout and web page and writes
+  numbered page sheets, chosen pages large, phone and desktop screenshots, and a report
+  (pages, size, Type 3 or missing fonts, mostly empty pages).
+
 - `animatic video` renders a talk as one `.mp4`: each slide up for as long as its words take
   to say, with a generated voice (any text-to-speech command) or your own recordings, songs
   and clips with their sound, captions, and a chapter per section. `live` screens are left

@@ -1,0 +1,23 @@
+- slug: cover-still
+  status: approved
+  type: image
+  alt: the cover picture
+  file: media/frame-4.png
+- slug: plain-still
+  status: approved
+  type: image
+  alt: a plain picture
+  file: media/frame-4.png
+- slug: song
+  status: approved
+  type: image
+  alt: a song
+  file: media/frame-4.png
+  class: hymn
+  reading-copy:
+    quote: |
+      First line of the verse,
+      second line.
+
+      A new stanza.
+    cite: "*A Song*, the fixture"

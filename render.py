@@ -34,6 +34,7 @@ import dataclasses
 import html
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -65,7 +66,8 @@ THEMES_DIR = Path(__file__).resolve().parent / "themes"
 KNOWN_THEMES = ("lecture", "workshop")
 DEFAULT_THEME = "lecture"
 
-LAYER_ORDER = "@layer reset, base, components, theme;"
+LAYER_ORDER = "@layer reset, base, components, theme, talk;"
+STYLE_DIR = "_media/style"   # out-root-relative: fonts and pictures the stylesheets name
 
 
 # ---------------------------------------------------------------------------
@@ -112,10 +114,70 @@ def load_theme_css(theme: str) -> str:
     return "\n".join(parts)
 
 
-def theme_style_blocks(theme: str) -> str:
-    """Full <style> content for a view: layer order, then the four theme
-    files (reset / base / components / theme) in layer order."""
-    return f"<style>\n{LAYER_ORDER}\n{load_theme_css(theme)}\n</style>"
+_CSS_URL = re.compile(r"""url\(\s*(['"]?)([^'")]+)\1\s*\)""")
+
+
+def _css_with_assets(css: str, base: Path, prefix: str, assets: dict, warn: list) -> str:
+    """Point each relative `url(...)` in `css` (relative to `base`) at its
+    published copy under STYLE_DIR/<prefix><file name>, and record
+    {published path: source} in `assets`.  Absolute, data: and web URLs stay."""
+    def swap(m: re.Match) -> str:
+        ref = m.group(2).strip()
+        if re.match(r"(?i)(data:|https?:|/|#)", ref):
+            return m.group(0)
+        src = (base / ref.split("?")[0].split("#")[0]).resolve()
+        if not src.is_file():
+            warn.append(f"style: {ref} not found next to the stylesheet; left out")
+            return m.group(0)
+        dest = f"{STYLE_DIR}/{prefix}{src.name}"
+        if assets.get(dest, src) != src:
+            warn.append(f"style: two files named {src.name}; the second ({ref}) is left out")
+            return m.group(0)
+        assets[dest] = src
+        return f'url("../{dest}")'
+    return _CSS_URL.sub(swap, css)
+
+
+def talk_styles(talk: Talk) -> tuple[str, dict]:
+    """The views' CSS and the files it names: the theme's four layers, then the
+    talk's own stylesheets (frontmatter `style:`, a path or a list, relative
+    to talk.md) in the `talk` layer, last, so they restyle anything with plain
+    selectors.  Returns (css, {out-root-relative path: source file}); cached
+    on the talk, and its warnings are the talk's."""
+    cached = talk.meta.get("_styles")
+    if cached:
+        return cached
+    assets: dict = {}
+    warn: list = []
+    css = _css_with_assets(load_theme_css(resolve_theme(talk)), THEMES_DIR, "", assets, warn)
+    raw = talk.meta.get("style") or []
+    here = Path(talk.source).parent if talk.source else Path.cwd()
+    for name in ([raw] if isinstance(raw, str) else list(raw)):
+        path = (here / str(name)).resolve()
+        if not path.is_file():
+            warn.append(f"style: {name} not found next to the talk; left out")
+            continue
+        # comments stay home: they are the author's notes (paths, sources), and
+        # the page is published
+        own = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+        own = _css_with_assets(own, path.parent, "talk/", assets, warn)
+        css += f"\n/* {path.name} */\n@layer talk {{\n{own}\n}}\n"
+    talk.warnings.extend(warn)
+    talk.meta["_styles"] = (css, assets)
+    return css, assets
+
+
+def style_blocks(talk: Talk) -> str:
+    """Full <style> content for a view: the layer order, then every layer."""
+    return f"<style>\n{LAYER_ORDER}\n{talk_styles(talk)[0]}\n</style>"
+
+
+def publish_styles(talk: Talk, out_root: Path) -> None:
+    """Copy the fonts and pictures the stylesheets name into the build."""
+    for dest, src in talk_styles(talk)[1].items():
+        target = out_root / dest
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, target)
 
 
 # ---------------------------------------------------------------------------
@@ -4807,7 +4869,7 @@ def render_present(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} — present view</title>
-{theme_style_blocks(theme)}
+{style_blocks(talk)}
 </head>
 <body class="view-present">
 <main class="stage" id="stage" data-deck="{html.escape(deck_slug(talk))}">
@@ -4937,7 +4999,7 @@ def render_presenter(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} — presenter view</title>
-{theme_style_blocks(theme)}
+{style_blocks(talk)}
 {QUICK_CSS}</head>
 <body class="view-presenter">
 <div class="presenter">
@@ -5624,9 +5686,13 @@ def _present_section(talk: Talk, screen: Screen, resolver: MediaResolver,
             slide_inner = slide_inner.replace(
                 'class="timer-plate ',
                 f'data-timer-reveal="{"first" if timer_first(screen) else "last"}" class="timer-plate pending ', 1)
+    # hooks for a talk stylesheet (docs/styling.md): the card's `class:` and its slug
+    if ref is not None and ref.css_class:
+        cls += " " + ref.css_class
+    shot_attr = f' data-shot="{html.escape(mshot.slug, quote=True)}"' if (mshot and mshot.slug) else ""
     return (
         f'<section id="{cue_id}" class="{cls}" data-movement="{mv}"'
-        f' data-kind="{screen_kind(screen)}"{quick_attr}{bg_attr}>'
+        f' data-kind="{screen_kind(screen)}"{shot_attr}{quick_attr}{bg_attr}>'
         f'{slide_inner}'
         f'<aside class="notes">{notes_html}</aside>'
         f"</section>"
@@ -5656,7 +5722,7 @@ def _print_share(body_html: str) -> float:
         words = len(re.sub(r"<[^>]+>", " ", para).split())
         if words:
             lines += -(-words // _PRINT_WORDS_PER_LINE) + 0.5
-    lines += _PRINT_FIGURE_LINES * body_html.count('<figure class="shot"')
+    lines += _PRINT_FIGURE_LINES * body_html.count('<figure class="shot')
     return lines / _PRINT_LINES_PER_PAGE
 
 
@@ -5688,7 +5754,7 @@ def _footer_css(talk: Talk, deck_title: str) -> str:
     if text.lower() in ("off", "no", "false", "0"):
         return ""
     esc = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    box = "font: 8.5pt sans-serif; color: #777;"
+    box = "font: 8.5pt 'Source Sans 3', sans-serif; color: #777;"
     return (f'<style>@page {{ @bottom-left {{ content: "{esc}"; {box} }} '
             f'@bottom-right {{ content: "Page " counter(page) " of " counter(pages); {box} }} }}</style>\n')
 
@@ -5781,6 +5847,32 @@ def _is_pool_slug(resolver: MediaResolver, slug: str | None) -> bool:
     return bool(card and card.get("pool"))
 
 
+# Print: a screen with this many characters of spoken prose (a sentence or two)
+# sets its picture beside the words at half the column; above them, the picture
+# and a few lines fill half a page and the next screen's picture does not fit.
+BESIDE_PROSE = 120
+
+
+def reading_quote_html(ref: MediaRef) -> str:
+    """A card's `reading-copy:` words: the quote (a blank line starts a new
+    stanza, a line break is kept), the cite, and with `audio: true` a player
+    for the card's own sound (the web page and the local document view; the
+    print stylesheet hides it)."""
+    q = ref.reading_quote or {}
+    stanzas = [st for st in re.split(r"\n\s*\n", q.get("quote", "")) if st.strip()]
+    body = "".join(
+        "<p>" + "".join(f'<span class="line">{inline_md(line.strip())}</span>'
+                        for line in st.strip().splitlines()) + "</p>"
+        for st in stanzas)
+    cite = f'<cite class="reading-cite">{inline_md(q["cite"])}</cite>' if q.get("cite") else ""
+    audio = ""
+    if q.get("audio") and ref.found and ref.file:
+        src = ref.file if Path(ref.file).is_absolute() else "../" + ref.file
+        audio = (f'<audio class="reading-audio" controls preload="none" '
+                 f'src="{html.escape(src)}" aria-label="{html.escape(ref.alt or ref.label)}"></audio>')
+    return f'<blockquote class="reading-quote">{body}{cite}</blockquote>{audio}'
+
+
 def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
                     figures: str | None = None,
                     pools: bool | None = None,
@@ -5829,10 +5921,26 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
     if placeholders is None:
         placeholders = str(talk.meta.get("handout-placeholders", "on")).strip().lower() not in ("off", "no", "false", "0")
 
+    # The cover picture: the first printed screen's picture leads the title
+    # block (and the PDF's cover page) instead of printing as a figure.
+    cover_html, cover_screen = "", None
+    first = next((sc for sc in talk.screens
+                  if not (home and sc.idx in (omit or ()))
+                  and not is_black_screen(sc)
+                  and not (sc.live_only and not (home and sc.exercise))), None)
+    if first is not None and first.media_shot is not None and first.media_shot.slug:
+        cref = resolver.resolve(first.media_shot.slug)
+        if (cref.found and cref.doc_file and cref.reading_copy and not cref.reading_quote
+                and not cref.live):
+            cover_html = (f'<figure class="doc-cover" data-slug="{html.escape(cref.slug)}">'
+                          f'<img src="{html.escape("../" + cref.doc_file)}" '
+                          f'alt="{html.escape(cref.alt or cref.label)}"></figure>')
+            cover_screen = first.idx
+
     opening = []
     movement_sections = []
     current = {"idx": 0, "items": opening}
-    last_fig = None   # slug of the figure just before: a repeat is left out
+    shown: set = set()   # pictures already printed in this part: a repeat is left out
     toc: list = []    # (level, label, anchor) for the contents list
     for screen in talk.screens:
         if home and screen.idx in (omit or ()):
@@ -5844,6 +5952,7 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
         if screen.movement != current["idx"]:
             m = next((m for m in talk.movements if m.index == screen.movement), None)
             current = {"idx": screen.movement, "items": []}
+            shown = set()
             # the section's first screen does not repeat the section's title
             section_title = m.title if m is not None else ""
             if m is not None:
@@ -5855,12 +5964,12 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
                 # own, so this is where a jump should land)
                 toc.append((2, m.display, f"cue-{cue_id}"))
         slug = screen.media_shot.slug if screen.media_shot else None
-        # A `continue` shot, or any shot naming the slug of the figure just
-        # before it, is the same picture again: the handout shows it once,
-        # at its first appearance.  The screen's text still prints.
-        repeat = bool(slug) and slug == last_fig
+        # The same picture again within one part (a `continue` shot, a card
+        # named twice) prints once, at its first appearance; a later part may
+        # show it again as a callback.  The screen's text still prints.
+        repeat = bool(slug) and (slug in shown or screen.idx == cover_screen)
         if slug:
-            last_fig = slug
+            shown.add(slug)
         body = (_doc_screen_blocks(
                     talk, screen, resolver, skip_deck_h1=deck_title,
                     cite_no=cite_no,
@@ -5892,7 +6001,7 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
     sources_html = ""
     if cited:
         items = "".join(
-            f'<li id="src-{n}">{html.escape(src["source"])}</li>'
+            f'<li id="src-{n}">{inline_md(src["source"])}</li>'
             for n, src in enumerate(cited, start=1)
         )
         sources_html = (
@@ -5915,6 +6024,8 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
     toc_mobile = ('<details class="doc-toc-mobile"><summary>Contents</summary>'
                   + toc_html.replace('class="doc-toc"', 'class="doc-toc doc-toc-mobile-body"')
                   + "</details>") if toc_html else ""
+    logline = str(meta.get("logline") or "").strip()
+    logline_html = f'<p class="logline">{inline_md(logline)}</p>\n' if logline else ""
 
     doc = f"""<!DOCTYPE html>
 <html lang="en">
@@ -5922,14 +6033,14 @@ def render_document(talk: Talk, resolver: MediaResolver, out_dir: Path,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(deck_title)}</title>
-{theme_style_blocks(theme)}
+{style_blocks(talk)}
 {fig_css}</head>
 <body class="view-document">
 {toc_rail}
 <article>
-<header class="doc-head">
+<header class="doc-head">{cover_html}
 <h1>{html.escape(deck_title)}</h1>
-<p class="meta">{html.escape(" · ".join(b for b in meta_bits if b))}</p>
+{logline_html}<p class="meta">{" · ".join(f"<span>{html.escape(b)}</span>" for b in meta_bits if b)}</p>
 </header>{toc_mobile}{toc_inline}
 {body_sections}
 </article>
@@ -6028,16 +6139,48 @@ def _doc_screen_blocks(talk: Talk, screen: Screen, resolver: MediaResolver,
     if ref is not None and ref.live and not ref.poster:
         ref = None      # a live capture with no poster has nothing to print: no figure, the words still print
     if ref is not None and not skip_figure:
-        # the shot's playback / sound overrides hold in the handout as the
-        # card's do; slide-only flags (advance, kb, fit) stay out
-        doc_flags = {k: v for k, v in media_shot.flags.items()
-                     if k in ("playback", "sound")}
-        inner = media_html(ref, doc_flags, css_class="figure-media")
         cap = "".join(
             f'<figcaption>{link_md(b.text)}</figcaption>'
             for b in screen.blocks if b.kind in ("lower", "credits") and b.text.strip()
         )
-        out.append(f'<figure class="shot" data-slug="{html.escape(ref.slug)}">{inner}{cap}</figure>')
+        kind = "shot"
+        if ref.reading_quote:
+            # card `reading-copy: {quote: ...}`: the words in place of the picture
+            inner = reading_quote_html(ref)
+            kind = "shot shot-quote"
+        else:
+            # the shot's playback / sound overrides hold in the handout as the
+            # card's do; slide-only flags (advance, kb, fit) stay out
+            doc_flags = {k: v for k, v in media_shot.flags.items()
+                         if k in ("playback", "sound")}
+            inner = media_html(ref, doc_flags, css_class="figure-media")
+            if ref.reading_frames and ref.found:
+                # card `reading-copy: {frames: [...]}`: those frames in a row, for the one still
+                imgs = []
+                for n in ref.reading_frames:
+                    f = resolver.doc_frame(ref, n)
+                    if f:
+                        imgs.append(f'<img class="reading-frame" src="{html.escape("../" + f)}" '
+                                    f'alt="{html.escape(ref.alt or ref.label)}, frame {n}" loading="lazy">')
+                if imgs:
+                    inner += f'<div class="reading-frames">{"".join(imgs)}</div>'
+                    kind += " frames"
+            if ref.reading_animate and ref.found and ref.file:
+                # card `reading-copy: {animate: true}`: on screen it plays silent,
+                # on a loop, like a gif; print keeps the still beside it
+                src = ref.file if Path(ref.file).is_absolute() else "../" + ref.file
+                inner += (f'<video class="figure-media media-video reading-animate" src="{html.escape(src)}" '
+                          f'autoplay muted loop playsinline preload="auto" '
+                          f'aria-label="{html.escape(ref.alt or ref.label)}"></video>')
+                kind += " animated"
+            if ref.reading_hero:
+                kind += " hero"       # print: full width and tall, never beside the words
+            elif " frames" not in kind and sum(len(b.text) for b in screen.blocks if b.kind == "vo") >= BESIDE_PROSE:
+                kind += " beside"     # print: the picture sits beside the words, not above them
+        if ref.css_class:
+            kind += " " + ref.css_class
+        out.append(f'<figure class="{kind}" data-slug="{html.escape(ref.slug)}" '
+                   f'data-type="{html.escape(ref.type)}">{inner}{cap}</figure>')
         # lower/credits already rendered as the figure caption: don't repeat them
         consumed = {id(b) for b in screen.blocks if b.kind in ("lower", "credits")}
     flow = []

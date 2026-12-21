@@ -280,6 +280,7 @@ def build(talk_path: Path, args) -> int:
     media_refs = referenced_media(talk, resolver)
     resolver.validate_steps()
     resolver.publish(out, [r.slug for r in media_refs])
+    render.publish_styles(talk, out)    # fonts and pictures the stylesheets name
     for _slug, msg in resolver.playback_issues:
         warns.append(f"check 29: {msg}")
     for _slug, msg in resolver.steps_issues:
