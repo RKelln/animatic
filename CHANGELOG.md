@@ -8,7 +8,7 @@
   out. `video.yaml` beside the talk holds the voice, quotes to read aloud and respellings
   ([docs/video-export.md](docs/video-export.md)). `cut: voice` on a video card ends its
   screen with the words in the video, so a long silent clip under one paragraph is not
-  played out in silence.
+  played out in silence. `templates/video.yaml` is a starter `video.yaml`.
 - `clear=3` on a shot fades the slide's text out 3 seconds after it arrives (bare `clear`:
   4), and its `dim` with it: a title, then the video behind it at full brightness.
   Check 58 warns when it does nothing.

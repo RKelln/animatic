@@ -1,0 +1,13 @@
+# Choices for `animatic video` (docs/video-export.md). Copy beside the talkfile
+# as video.yaml; every key is optional, and an unknown key is an error.
+schema: animatic.video.v1
+voice: af_heart            # a voice your tts command knows; try a few on one slide (--only 3)
+speed: 0.85                # voices differ: compare by run time, not by this number
+hold: 6                    # seconds for a slide with no words and no clip that ends
+# fps: 24                  # 24, 25, 30 or 60; default: the rate most of the talk's clips have
+# read:                    # quotes to read aloud (screen text is silent), each named by some of its words
+#   - We do not want a slave
+# say:                     # respellings for the voice; captions keep the original
+#   NYCL: N Y C L
+# recordings: media/voice  # your own takes: <cue id>.wav, used in place of the voice screen by screen
+# tts: "my-tts {input} {output} --voice {voice} --speed {speed}"   # default: kokoro-say

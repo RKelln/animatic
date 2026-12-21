@@ -29,7 +29,7 @@ missing browser exit 77 (skipped), they do not fail.
 - `cli.py`: the `animatic` dispatcher (`build`, `check`, `serve`, `decks`, `pack`, `export`, `video`, `token`).
   The verbs own deck identity and exit codes; `build.py`/`check.py` stay the
   importable plumbing they call.
-- `templates/`: `cards.yaml`, `gen-log.md`, `style.md` as new decks inherit them.
+- `templates/`: `cards.yaml`, `gen-log.md`, `style.md` as new decks inherit them; `video.yaml` for `animatic video`.
 - `docs/`: the format spec and feature docs (`format-spec-v1.md` is normative).
 - `skills/`: agent skills for people *using* animatic. `skills/animatic/SKILL.md` is how
   to write, check and build a talk (the short form of the spec, with a tested example);

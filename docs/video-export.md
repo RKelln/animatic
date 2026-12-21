@@ -25,7 +25,7 @@ It needs Chromium, ffmpeg and a voice. The quick-select shelf is never included.
 ## video.yaml
 
 An optional file beside the talkfile, for the choices that belong to the talk. An unknown
-key is an error.
+key is an error. Start from `templates/video.yaml`.
 
 ```yaml
 schema: animatic.video.v1
@@ -65,6 +65,21 @@ tts: "my-tts {input} {output} --voice {voice} --speed {speed}"
 - `clear`, `dim`, `kb`, `under=`, `layout=` and `continue` look as they do on the slide.
 
 A countdown does not run: it shows its full time. A `type: live` screen shows its idle card.
+
+## Making one
+
+1. Choose a voice by ear: render one slide in a few (`--only 3 --voice NAME`). Voices run at
+   different paces, so compare run times rather than `speed:` numbers.
+2. Preview a section (`--only 1-8`) before the whole talk, and watch it.
+3. Rework what only works in the room. The video drops `live` screens and stage notes, so a
+   line that leans on them ("hands up if…") needs words that work both ways, or belongs in
+   a stage note. Name the quotes the speaker reads aloud in `read:`, put `cut: voice` on a
+   long silent clip that should end with its words, and respell names in `say:`.
+4. Render the whole talk. Only screens that changed are made again.
+
+To find a stretch with no sound in a finished video:
+
+    ffmpeg -i talk.mp4 -af silencedetect=n=-50dB:d=8 -vn -f null - 2>&1 | grep silence_
 
 ## How it works, and the cache
 

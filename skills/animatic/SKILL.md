@@ -21,6 +21,7 @@ rather than guessing. Never edit animatic's code from this skill.
       talk.md            # the talk
       media/cards.yaml   # one card per picture or video slug (templates/cards.yaml)
       media/style.md     # deck visual defaults; media/gen-log.md: append-only attempt log
+      video.yaml         # optional: voice, speed and read-aloud quotes for `animatic video` (templates/video.yaml)
     _media/              # shared media beside the deck folders (library.yaml, files named <slug>.<ext>)
     _sections/           # shared *.section.md screens, included by name
 
@@ -184,7 +185,31 @@ web page for one talk. Workshop home page and agent brief: `tools/web-export.py 
 and `tools/agent-export.py` (`docs/reference.md`). For agents beside a presented talk:
 `python3 tools/agent-export.py talk.md parts.md --parts-only [--include-room]`.
 
-## Writing rules that the checker will not catch
+## A video of the talk
+
+`animatic video` renders the talk as one `.mp4`: each slide up while a generated voice
+(or the author's recordings) says its spoken words, with captions and chapters. Settings
+go in `video.yaml` beside the talkfile; start from `templates/video.yaml`
+(`docs/video-export.md` has every key).
+
+1. Copy the template. Let the author choose the voice: render one or two slides in a few
+   voices (`--only 3 --voice NAME --out try-NAME.mp4`) and let them listen.
+2. Preview the first section with `--only 1-8`. Look at frames from it (ffmpeg `-ss`), and
+   find long silences (`silencedetect`); you cannot hear the voice, so say so.
+3. Fix what the video gets wrong, then render the whole talk. Unchanged slides come from
+   the cache, so a re-render after a small fix takes minutes.
+
+What changes in the video, and what to do about it:
+
+- **Room lines.** Stage notes are not spoken, and `live` screens are left out (`--live`
+  keeps them). A spoken line that leans on the room ("hands up if…", "as you just saw")
+  needs rewording so it works both ways, or moving into a `( … )` stage note. The talk
+  is the author's: propose the change.
+- **Quotes are silent** unless `read:` names them; name the ones the speaker reads aloud.
+- **A silent clip that plays once outlasts its words**, so a long montage under one
+  paragraph plays on in silence. `cut: voice` on its card ends the screen with the words.
+- **Names the voice gets wrong** go in `say:` as respellings; captions keep the original.
+
 
 - **The screen doesn't repeat the voice.** A picture and a few words on the slide; the
   argument in the spoken paragraphs. A handful of `##` sections per talk, at the turns

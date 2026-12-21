@@ -34,7 +34,7 @@ The shared stage reads, in this order:
    extension, as everywhere else.
 
 An entry is optional. Write one for what a bare file cannot say: `alt`,
-`credit`, `licence`, a `type` override (`live`), `playback`/`sound`/`still` for
+`credit`, `licence`, a `type` override (`live`), `playback`/`sound`/`still`/`cut` for
 video, `steps:`, or `pool:`. The entry is the card for a section's shot and for a
 slide with no card of its own; a deck's own card keeps its words. A file with no
 credit, entry or not, warns (check 51), because nothing else would notice the handout
